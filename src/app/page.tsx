@@ -2,33 +2,295 @@
 
 import { useState } from 'react';
 import {
-  PanelLeftClose,
-  PanelLeftOpen,
-  MessageSquare,
-  BarChart3,
+  Settings,
+  HelpCircle,
   Sparkles,
-  GripVertical,
+  Table2,
+  Paintbrush,
+  X,
+  Upload,
+  Search,
+  Filter,
+  ArrowUpDown,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
-import { FileUploadZone } from '@/components/excel-copilot/FileUploadZone';
 import { DataGrid } from '@/components/excel-copilot/DataGrid';
 import { ChatPanel } from '@/components/excel-copilot/ChatPanel';
-import { AIWorkspaceSidebar } from '@/components/excel-copilot/AIWorkspaceSidebar';
 import { FormulaBar } from '@/components/excel-copilot/FormulaBar';
-import { TopNavBar } from '@/components/excel-copilot/TopNavBar';
+import { AppSidebar } from '@/components/excel-copilot/AppSidebar';
 import { AuthPortal } from '@/components/auth/AuthPortal';
 import { AuthProvider } from '@/components/auth/AuthProvider';
 import { useAuthStore } from '@/lib/auth-store';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable';
+import { SessionBar } from '@/components/auth/AuthPortal';
 
-function ExcelCopilotApp() {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+// --- Data Preview Panel (right side) ---
+function DataPreviewPanel() {
+  const { processedData, fileName, stats, resetData, addMessage, setChatOpen } = useExcelCopilotStore();
+  const hasData = processedData !== null && processedData.length > 0;
+  const [searchTerm, setSearchTerm] = useState('');
+  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+  const { headers } = useExcelCopilotStore();
+
+  const data = processedData || [];
+  const filteredData = searchTerm
+    ? data.filter((row) =>
+        Object.values(row).some((v) => String(v).toLowerCase().includes(searchTerm.toLowerCase()))
+      )
+    : data;
+  const displayData = filteredData.slice(0, 50);
+
+  const formatCellValue = (val: unknown): string => {
+    if (val === null || val === undefined || val === '') return '';
+    return String(val);
+  };
+
+  return (
+    <section className="flex-1 h-full flex flex-col overflow-hidden relative glass-panel">
+      {/* Toolbar */}
+      <div className="h-11 border-b border-[oklch(0.25_0.03_250/0.4)] flex items-center justify-between px-4 bg-[oklch(0.10_0.015_250)] shrink-0">
+        <div className="flex items-center gap-3 text-xs text-[oklch(0.85_0.01_250)]">
+          <Table2 className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+          <span className="font-bold truncate">{fileName || 'No file loaded'}</span>
+          {hasData && (
+            <span className="text-[oklch(0.75_0.18_195)] px-2 py-0.5 bg-[oklch(0.75_0.18_195/0.1)] border border-[oklch(0.75_0.18_195/0.15)] rounded text-[10px] font-bold uppercase tracking-wider">
+              Preview
+            </span>
+          )}
+        </div>
+        <div className="flex gap-1.5">
+          <button className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors" title="Filter">
+            <Filter className="w-4 h-4" />
+          </button>
+          <button className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors" title="Sort">
+            <ArrowUpDown className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Upload or Grid */}
+      {hasData ? (
+        <div className="flex-1 overflow-auto scrollbar-thin">
+          {stats && (
+            <div className="px-4 py-2.5 border-b border-[oklch(0.25_0.03_250/0.3)] bg-[oklch(0.10_0.015_250/0.5)] flex items-center gap-3 flex-wrap">
+              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.totalRows.toLocaleString()} rows</span>
+              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.totalCols} cols</span>
+              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.missingCells} empty</span>
+              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.duplicateRows} dupes</span>
+              <div className="flex-1" />
+              <div className="relative">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-[oklch(0.45_0.01_250)]" />
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="h-6 pl-7 pr-2 text-[11px] rounded-md bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250/0.4)] text-white placeholder-[oklch(0.45_0.01_250)] focus:outline-none focus:border-[oklch(0.55_0.10_195)] w-36 transition-all"
+                />
+              </div>
+            </div>
+          )}
+          <div className="p-3">
+            <div className="bg-[oklch(0.10_0.015_250)] border border-[oklch(0.25_0.03_250/0.4)] shadow-lg shadow-black/30 rounded-lg overflow-hidden min-w-[500px]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[oklch(0.14_0.02_250)] border-b border-[oklch(0.25_0.03_250/0.4)] text-[oklch(0.55_0.01_250)]">
+                    <th className="py-2.5 px-3 font-semibold w-10 text-center border-r border-[oklch(0.25_0.03_250/0.3)]">#</th>
+                    {headers.map((h) => (
+                      <th key={h} className="py-2.5 px-3 font-semibold border-r border-[oklch(0.25_0.03_250/0.3)] last:border-r-0 text-[oklch(0.70_0.02_250)]">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayData.map((row, i) => (
+                    <tr
+                      key={i}
+                      onMouseEnter={() => setHoveredRow(i)}
+                      onMouseLeave={() => setHoveredRow(null)}
+                      onClick={() => {
+                        const info = Object.entries(row)
+                          .map(([k, v]) => `**${k}**: ${v === '' || v === null || v === undefined ? '_(empty)_' : v}`)
+                          .join('\n');
+                        addMessage('user', `Show me details of row ${i + 1}`);
+                        addMessage('assistant', `**Row ${i + 1} details:**\n\n${info}`);
+                        setChatOpen(true);
+                      }}
+                      className={`border-b border-[oklch(0.20_0.02_250/0.3)] hover:bg-[oklch(0.75_0.18_195/0.04)] transition-colors cursor-pointer ${
+                        hoveredRow === i ? 'bg-[oklch(0.75_0.18_195/0.06)]' : ''
+                      }`}
+                    >
+                      <td className="py-1.5 px-3 text-center text-[oklch(0.40_0.01_250)] border-r border-[oklch(0.20_0.02_250/0.3)] bg-[oklch(0.12_0.015_250)] font-mono text-[10px]">
+                        {i + 1}
+                      </td>
+                      {headers.map((h) => {
+                        const val = row[h];
+                        const display = formatCellValue(val);
+                        const isEmpty = display === '';
+                        return (
+                          <td
+                            key={h}
+                            className={`py-1.5 px-3 border-r border-[oklch(0.20_0.02_250/0.3)] last:border-r-0 overflow-hidden text-ellipsis whitespace-nowrap ${
+                              isEmpty ? 'text-[oklch(0.30_0.02_250)]' : 'text-[oklch(0.85_0.01_250)]'
+                            }`}
+                            title={display}
+                          >
+                            {typeof val === 'number' ? <span className="font-mono">{display}</span> : display}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {filteredData.length > 50 && (
+              <p className="text-[10px] text-[oklch(0.45_0.01_250)] mt-2 text-center">
+                Showing 50 of {filteredData.length} rows
+              </p>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <CompactUploadZone />
+        </div>
+      )}
+    </section>
+  );
+}
+
+// --- Compact upload zone for the data panel ---
+function CompactUploadZone() {
+  const [isDragging, setIsDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
   const {
-    processedData,
-    chatOpen,
+    setFile,
+    setRawData,
+    setProcessedData,
+    setStats,
+    addMessage,
+    setProcessing,
+    resetData,
+    setFileBuffer,
+    setHeaderRowIndex,
+    setTotalRawRows,
   } = useExcelCopilotStore();
 
+  const handleFile = async (file: File) => {
+    setError(null);
+    setIsLoading(true);
+    setProcessing(true);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const res = await fetch('/api/process-file', { method: 'POST', body: formData });
+      if (!res.ok) {
+        const err = await res.json();
+        setError(err.error || 'Failed to process file');
+        return;
+      }
+      const result = await res.json();
+      resetData();
+      setFile(file.name, file.size, file.type);
+      setRawData(result.data, result.headers);
+      setProcessedData(result.data);
+      setStats(result.stats);
+      const arrayBuf = await file.arrayBuffer();
+      setFileBuffer(Array.from(new Uint8Array(arrayBuf)));
+      if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
+      if (result.totalRawRows) setTotalRawRows(result.totalRawRows);
+      addMessage(
+        'system',
+        `**${file.name}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`
+      );
+    } catch {
+      setError('Failed to upload. Try again.');
+    } finally {
+      setIsLoading(false);
+      setProcessing(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-sm mx-auto text-center">
+      <div
+        onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
+        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+        onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+        onClick={() => document.getElementById('compact-file-input')?.click()}
+        className={`relative group cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-300 p-8 text-center
+          ${isDragging
+            ? 'border-[oklch(0.75_0.18_195)] bg-[oklch(0.75_0.18_195/0.08)] cyan-glow'
+            : 'border-[oklch(0.30_0.04_250)] hover:border-[oklch(0.55_0.10_195)] hover:bg-[oklch(0.16_0.02_250/0.5)]'
+          } glass-panel-light`}
+      >
+        <input
+          id="compact-file-input"
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}
+          className="hidden"
+        />
+        <motion.div animate={isDragging ? { scale: 1.05, y: -4 } : { scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="flex flex-col items-center gap-3">
+          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+            isDragging ? 'bg-[oklch(0.75_0.18_195/0.15)]' : 'bg-[oklch(0.18_0.03_250)]'
+          }`}>
+            {isLoading ? (
+              <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
+                <Upload className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+              </motion.div>
+            ) : isDragging ? (
+              <Upload className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+            ) : (
+              <FileSpreadsheet className="w-8 h-8 text-[oklch(0.55_0.10_195)]" />
+            )}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white mb-1">
+              {isDragging ? 'Drop here' : 'Upload Spreadsheet'}
+            </p>
+            <p className="text-xs text-[oklch(0.55_0.01_250)]">
+              Drag & drop or click to browse
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] text-[oklch(0.50_0.01_250)]">
+            <span className="px-2 py-0.5 rounded bg-[oklch(0.18_0.03_250)] font-mono">.xlsx</span>
+            <span className="px-2 py-0.5 rounded bg-[oklch(0.18_0.03_250)] font-mono">.xls</span>
+            <span className="px-2 py-0.5 rounded bg-[oklch(0.18_0.03_250)] font-mono">.csv</span>
+          </div>
+        </motion.div>
+      </div>
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="mt-3 p-2.5 rounded-lg bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] flex items-center gap-2 text-xs"
+          >
+            <X className="w-3.5 h-3.5 text-[oklch(0.65_0.22_25)]" />
+            <span className="text-[oklch(0.75_0.15_25)]">{error}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// --- Main App ---
+const MAIN_TABS = ['Chat', 'Data Grid', 'Cleaning Hub'] as const;
+
+type MainTab = typeof MAIN_TABS[number];
+
+function ExcelCopilotApp() {
+  const [activeTab, setActiveTab] = useState<MainTab>('Chat');
+  const { processedData, isProcessing } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
 
   return (
@@ -37,108 +299,171 @@ function ExcelCopilotApp() {
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-[oklch(0.75_0.18_195/0.03)] blur-[120px]" />
         <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] rounded-full bg-[oklch(0.55_0.12_200/0.03)] blur-[100px]" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full bg-[oklch(0.45_0.10_210/0.02)] blur-[150px]" />
       </div>
 
-      {/* Top Navigation Bar */}
-      <TopNavBar />
-
-      {/* Main Content Area — 50/50 split between data and copilot */}
-      <div className="flex-1 relative z-10 min-h-0">
-        <ResizablePanelGroup direction="horizontal" className="h-full">
-
-          {/* ===== LEFT PANEL: Data / Upload ===== */}
-          <ResizablePanel defaultSize={50} minSize={30} className="relative">
-            <div className="h-full flex flex-col">
-              {/* Formula bar (only when data loaded) */}
-              {hasData && <FormulaBar />}
-
-              {/* Content: Grid or Upload */}
-              <div className="flex-1 min-h-0 relative">
-                {hasData ? <DataGrid /> : <FileUploadZone />}
-              </div>
-            </div>
-
-            {/* AI Workspace Sidebar — overlay, not part of the split */}
-            <AnimatePresence>
-              {sidebarOpen && (
-                <motion.div
-                  initial={{ x: -280, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  exit={{ x: -280, opacity: 0 }}
-                  transition={{ duration: 0.2 }}
-                  className="absolute top-0 left-0 h-full w-[280px] z-30 border-r border-[oklch(0.25_0.03_250)] glass-panel overflow-hidden"
-                >
-                  <AIWorkspaceSidebar />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {/* Sidebar Toggle — always accessible */}
-            <button
-              onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="absolute z-40 top-3 left-3 h-8 w-8 flex items-center justify-center rounded-lg glass-panel text-[oklch(0.50_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] transition-all"
-            >
-              {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
-            </button>
-          </ResizablePanel>
-
-          {/* ===== DRAG HANDLE — Arctic themed ===== */}
-          <ResizableHandle className="w-[5px] bg-[oklch(0.18_0.03_250)] hover:bg-[oklch(0.75_0.18_195/0.3)] active:bg-[oklch(0.75_0.18_195/0.5)] transition-colors relative group">
-            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-6 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <div className="flex flex-col gap-1 py-8">
-                <GripVertical className="w-3.5 h-3.5 text-[oklch(0.55_0.10_195)]" />
-              </div>
-            </div>
-          </ResizableHandle>
-
-          {/* ===== RIGHT PANEL: AI Copilot Chat ===== */}
-          <ResizablePanel defaultSize={50} minSize={30} className="relative">
-            {chatOpen ? (
-              <div className="h-full border-l border-[oklch(0.30_0.05_250/0.4)] glass-panel overflow-hidden">
-                <ChatPanel />
-              </div>
-            ) : (
-              <div className="h-full flex items-center justify-center">
-                <motion.button
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  onClick={() => useExcelCopilotStore.getState().setChatOpen(true)}
-                  className="h-14 w-14 rounded-2xl ai-gradient text-white flex items-center justify-center shadow-xl cyan-glow hover:scale-110 transition-transform"
-                >
-                  <MessageSquare className="w-6 h-6" />
-                </motion.button>
-              </div>
-            )}
-          </ResizablePanel>
-
-        </ResizablePanelGroup>
-      </div>
-
-      {/* Mobile Bottom Nav */}
-      <nav className="md:hidden bg-[oklch(0.08_0.01_250/0.95)] backdrop-blur-md border-t border-[oklch(0.25_0.03_250)] flex justify-center gap-6 px-6 py-2 z-30">
-        <button
-          onClick={() => useExcelCopilotStore.getState().setChatOpen(true)}
-          className="flex items-center gap-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
-        >
-          <MessageSquare className="w-5 h-5" />
-          <span className="text-[10px]">Chat</span>
-        </button>
-        <button
-          onClick={() => useExcelCopilotStore.getState().setAIWorkspaceTab('planner')}
-          className="flex items-center gap-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
-        >
-          <Sparkles className="w-5 h-5" />
-          <span className="text-[10px]">AI</span>
-        </button>
-        <button
-          onClick={() => useExcelCopilotStore.getState().setAIWorkspaceTab('logs')}
-          className="flex items-center gap-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
-        >
-          <BarChart3 className="w-5 h-5" />
-          <span className="text-[10px]">Logs</span>
-        </button>
+      {/* Mobile Top Bar */}
+      <nav className="md:hidden flex justify-between items-center w-full px-4 h-14 bg-[oklch(0.10_0.015_250/0.8)] backdrop-blur-xl border-b border-[oklch(0.25_0.03_250/0.3)] z-50">
+        <span className="text-lg font-bold ai-gradient-text tracking-tight">Excel Copilot</span>
+        <div className="flex gap-4">
+          <button className="text-[oklch(0.75_0.18_195)]"><Settings className="w-5 h-5" /></button>
+          <button className="text-[oklch(0.75_0.18_195)]"><HelpCircle className="w-5 h-5" /></button>
+        </div>
       </nav>
+
+      {/* Mobile Tabs */}
+      <div className="md:hidden flex w-full bg-[oklch(0.10_0.015_250/0.8)] border-b border-[oklch(0.25_0.03_250/0.3)] px-4 overflow-x-auto">
+        <div className="flex gap-6 py-2">
+          {MAIN_TABS.map((tab) => (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              className={`cursor-pointer whitespace-nowrap text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                activeTab === tab
+                  ? 'text-[oklch(0.75_0.18_195)] border-b-2 border-[oklch(0.75_0.18_195)] pb-1'
+                  : 'text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)]'
+              }`}
+            >
+              {tab}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Desktop Sidebar */}
+      <AppSidebar />
+
+      {/* Main Content Area — offset by sidebar width on desktop */}
+      <main className="flex-1 flex flex-col relative md:ml-[300px] h-full overflow-hidden z-10">
+        {/* Desktop Top Tab Bar */}
+        <nav className="hidden md:flex justify-between items-center w-full px-6 h-14 bg-[oklch(0.10_0.015_250/0.8)] backdrop-blur-xl border-b border-[oklch(0.25_0.03_250/0.3)] z-30">
+          <div className="flex gap-8 h-full items-center">
+            {MAIN_TABS.map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`flex flex-col justify-center h-full cursor-pointer text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                  activeTab === tab
+                    ? 'text-[oklch(0.75_0.18_195)] border-b-2 border-[oklch(0.75_0.18_195)]'
+                    : 'text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)]'
+                }`}
+              >
+                {tab}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-3">
+            <button className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors">
+              <Settings className="w-5 h-5" />
+            </button>
+            <button className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors">
+              <HelpCircle className="w-5 h-5" />
+            </button>
+            <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-[oklch(0.80_0.18_85)] pulse-cyan' : 'bg-[oklch(0.65_0.15_160)]'}`} />
+            <SessionBar />
+          </div>
+        </nav>
+
+        {/* Formula Bar (when data loaded, only on Data Grid tab) */}
+        {hasData && activeTab === 'Data Grid' && <FormulaBar />}
+
+        {/* Split View: Chat & Data */}
+        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
+          {/* Chat Section — LEFT, takes 55% on desktop */}
+          <section className="flex-[1.2] flex flex-col h-full border-r border-[oklch(0.25_0.03_250/0.3)] relative glass-panel">
+            <ChatPanel />
+          </section>
+
+          {/* Data Preview Section — RIGHT, takes 45% on desktop */}
+          {activeTab === 'Chat' && (
+            <DataPreviewPanel />
+          )}
+          {activeTab === 'Data Grid' && hasData && (
+            <section className="flex-1 h-full flex flex-col overflow-hidden">
+              <DataGrid />
+            </section>
+          )}
+          {activeTab === 'Data Grid' && !hasData && (
+            <section className="flex-1 h-full flex flex-col overflow-hidden">
+              <DataPreviewPanel />
+            </section>
+          )}
+          {activeTab === 'Cleaning Hub' && (
+            <section className="flex-1 h-full flex flex-col overflow-hidden">
+              <CleaningHubPanel />
+            </section>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+// --- Cleaning Hub Panel (placeholder) ---
+function CleaningHubPanel() {
+  const { processedData, cleanupHistory, addMessage, setChatOpen } = useExcelCopilotStore();
+  const hasData = processedData !== null && processedData.length > 0;
+
+  const cleaningActions = [
+    { label: 'Remove Duplicates', desc: 'Find and eliminate duplicate rows', prompt: 'Find and remove duplicate rows', color: 'oklch(0.65 0.22 25)' },
+    { label: 'Fix Empty Cells', desc: 'Fill or remove missing values', prompt: 'Fix empty cells in the data', color: 'oklch(0.75 0.18 195)' },
+    { label: 'Standardize Formats', desc: 'Normalize dates, currencies, text case', prompt: 'Standardize all column formats', color: 'oklch(0.65 0.15 180)' },
+    { label: 'Trim Whitespace', desc: 'Remove leading/trailing spaces', prompt: 'Trim whitespace from all text columns', color: 'oklch(0.80 0.12 80)' },
+    { label: 'Remove Outliers', desc: 'Detect and flag statistical outliers', prompt: 'Detect and remove outliers', color: 'oklch(0.70 0.15 200)' },
+    { label: 'Normalize Text', desc: 'Fix capitalization and encoding', prompt: 'Normalize text columns (proper case, fix encoding)', color: 'oklch(0.75 0.15 300)' },
+  ];
+
+  return (
+    <div className="h-full flex flex-col overflow-y-auto scrollbar-thin p-6">
+      <div className="mb-6">
+        <h2 className="text-lg font-bold text-white mb-1">Cleaning Hub</h2>
+        <p className="text-xs text-[oklch(0.55_0.01_250)]">
+          {hasData ? 'Select an operation or ask the copilot' : 'Upload a file to access cleaning tools'}
+        </p>
+      </div>
+
+      {hasData ? (
+        <div className="grid grid-cols-2 gap-3">
+          {cleaningActions.map((action) => (
+            <motion.button
+              key={action.label}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => { addMessage('user', action.prompt); setChatOpen(true); }}
+              className="p-4 rounded-xl text-left transition-all group cursor-pointer bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.3)]"
+            >
+              <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style={{ background: action.color.replace(')', ' / 0.12)') }}>
+                <Paintbrush className="w-5 h-5" style={{ color: action.color }} />
+              </div>
+              <h3 className="text-sm font-semibold text-white mb-1 group-hover:text-[oklch(0.75_0.18_195)] transition-colors">
+                {action.label}
+              </h3>
+              <p className="text-[11px] text-[oklch(0.50_0.01_250)] leading-relaxed">{action.desc}</p>
+            </motion.button>
+          ))}
+        </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-sm text-[oklch(0.45_0.01_250)]">Upload a file to see cleaning options</p>
+        </div>
+      )}
+
+      {/* Recent Actions */}
+      {cleanupHistory.length > 0 && (
+        <div className="mt-8">
+          <h3 className="text-[10px] font-bold text-[oklch(0.50_0.01_250)] uppercase tracking-wider mb-3">Recent Actions</h3>
+          <div className="flex flex-col gap-2">
+            {cleanupHistory.slice(0, 5).map((action) => (
+              <div key={action.id} className="p-3 rounded-lg bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)]">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-[oklch(0.85_0.01_250)]">{action.label}</span>
+                  <span className="text-[10px] text-[oklch(0.45_0.01_250)]">{action.affectedRows} rows</span>
+                </div>
+                <p className="text-[10px] text-[oklch(0.50_0.01_250)] mt-0.5">{action.description}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

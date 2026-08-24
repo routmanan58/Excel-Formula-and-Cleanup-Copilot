@@ -50,3 +50,29 @@ Stage Summary:
 - All in Cinematic Arctic dark theme with glassmorphism styling
 - Build passes successfully
 \n---\nTask ID: 2\nAgent: main\nTask: Fix layout - copilot too small, upload area too big. Make 50/50 split.\n\nWork Log:\n- Analyzed user screenshot showing copilot squeezed to tiny portion\n- Replaced fixed-width flex layout with ResizablePanelGroup (50/50 split)\n- Left panel (50%): Upload zone / Data grid with overlay AI sidebar\n- Right panel (50%): AI Copilot chat - now takes HALF the screen\n- Added Arctic-themed draggable divider handle between panels\n- AI sidebar is now an overlay (not part of the split) with toggle button\n- Both panels have minSize=30 so neither can be collapsed completely\n- Build passes successfully\n\nStage Summary:\n- Copilot now takes 50% of the screen by default\n- User can drag the divider to adjust the ratio\n- Upload area no longer dominates the layout\n- All in Cinematic Arctic theme with glassmorphism
+---
+Task ID: 3
+Agent: main
+Task: Complete UI/UX redesign matching reference layout with sidebar, prominent copilot, data preview
+
+Work Log:
+- Analyzed user's reference HTML showing: 360px sidebar nav, 50/50 chat+data split, tab bar, compact data preview
+- Created AppSidebar.tsx: fixed 300px sidebar with workbook info card, nav items (Home/History/Prompts/Insights/Files), quick prompt chips, formula history list, settings/account footer
+- Rewrote page.tsx: new 3-zone layout (sidebar | chat flex-[1.2] | data flex-1), top tab bar (Chat/Data Grid/Cleaning Hub), mobile responsive nav, desktop tab navigation with status indicator
+- Built inline DataPreviewPanel: compact data table with toolbar (filter/sort), stats bar (rows/cols/empty/dupes), search, compact upload zone when no data
+- Built inline CompactUploadZone: drag-and-drop upload with animated icon, file type badges
+- Built inline CleaningHubPanel: 6 cleaning action cards in grid layout, recent actions list
+- Rewrote ChatPanel.tsx: full-height chat with messages area, pinned input bar at bottom (like reference), Plus/Send buttons, soft glow effect, shimmer on AI messages, action buttons on code messages, quick action chips after first message
+- Fixed FilterList icon (doesn't exist in this lucide version) -> Filter
+- Removed problematic JSX comments that Turbopack parser couldn't handle
+- Added animate-shimmer keyframe to globals.css
+- Build compiles cleanly
+
+Stage Summary:
+- Complete layout redesign matching reference: sidebar + chat + data preview
+- Copilot chat is now the DOMINANT section (55% width, full height with pinned input bar)
+- Data preview is compact on the right side (45% width)
+- Sidebar provides navigation, workbook info, quick prompts, formula history
+- 3-tab system: Chat (copilot + data preview), Data Grid (full grid), Cleaning Hub
+- All in Cinematic Arctic dark theme with glassmorphism
+- Mobile responsive with bottom tab bar
