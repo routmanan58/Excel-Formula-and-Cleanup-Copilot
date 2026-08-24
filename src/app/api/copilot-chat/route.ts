@@ -113,8 +113,10 @@ function getSummaryResponse(stats: StatsInfo, headers: string[]): string {
 }
 
 function getFormulaResponse(msg: string, stats: StatsInfo, headers: string[]): string {
-  const col = stats.columns[0]?.name || 'A';
-  const col2 = stats.columns[1]?.name || 'B';
+  // Pick the best non-generic columns for formula examples
+  const realCols = headers.filter(h => !h.startsWith('Column_'));
+  const col = realCols[0] || headers[0] || 'A';
+  const col2 = realCols[1] || headers[1] || 'B';
 
   if (msg.includes('lookup') || msg.includes('vlookup') || msg.includes('xlookup')) {
     return `## 🔍 Lookup Formula Generated\n\n### XLOOKUP (Recommended)\n\n\`\`\`excel\n=XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])\n\n// Example with your data:\n=XLOOKUP(A2, ${col}:${col}, ${col2}:${col2}, "Not Found", 0, 1)\n\`\`\`\n\n### VLOOKUP (Legacy)\n\n\`\`\`excel\n=VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])\n\n// Example with your data:\n=VLOOKUP(A2, A:B, 2, FALSE)\n\`\`\`\n\n### INDEX/MATCH (Most Flexible)\n\n\`\`\`excel\n=INDEX(return_array, MATCH(lookup_value, lookup_array, 0))\n\n// Example with your data:\n=INDEX(${col2}:${col2}, MATCH(A2, ${col}:${col}, 0))\n\`\`\`\n\n**Tip:** XLOOKUP is available in Excel 365/2021+. Use INDEX/MATCH for maximum compatibility.`;

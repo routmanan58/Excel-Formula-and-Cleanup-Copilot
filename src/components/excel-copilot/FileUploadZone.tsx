@@ -20,6 +20,9 @@ export function FileUploadZone() {
     fileName,
     fileSize,
     rawData,
+    setFileBuffer,
+    setHeaderRowIndex,
+    setTotalRawRows,
   } = useExcelCopilotStore();
 
   const handleFile = useCallback(
@@ -51,18 +54,28 @@ export function FileUploadZone() {
         setProcessedData(result.data);
         setStats(result.stats);
 
+        // Save file buffer for header row re-processing
+        const arrayBuf = await file.arrayBuffer();
+        setFileBuffer(Array.from(new Uint8Array(arrayBuf)));
+        if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
+        if (result.totalRawRows) setTotalRawRows(result.totalRawRows);
+
+        const skippedInfo = result.skippedRows > 0
+          ? ` (skipped ${result.skippedRows} metadata row${result.skippedRows > 1 ? 's' : ''} above the header)`
+          : '';
+
         addMessage(
           'system',
-          `**${file.name}** loaded successfully. **${result.stats.totalRows} rows** and **${result.stats.totalCols} columns** detected.\n\nAsk me to summarize the data, generate formulas, or suggest cleanup operations.`
+          `**${file.name}** loaded successfully. **${result.stats.totalRows} rows** and **${result.stats.totalCols} columns** detected.${skippedInfo}\n\nAsk me to summarize the data, generate formulas, or suggest cleanup operations.`
         );
-      } catch (err) {
+      } catch {
         setError('Failed to upload. Please try again.');
       } finally {
         setIsLoading(false);
         setProcessing(false);
       }
     },
-    [setFile, setRawData, setProcessedData, setStats, addMessage, setProcessing, resetData]
+    [setFile, setRawData, setProcessedData, setStats, addMessage, setProcessing, resetData, setFileBuffer, setHeaderRowIndex, setTotalRawRows]
   );
 
   const handleDrop = useCallback(

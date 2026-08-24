@@ -24,8 +24,42 @@ export async function POST(request: NextRequest) {
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
 
-    const jsonData = XLSX.utils.sheet_to_json(worksheet, { defval: '' });
-    const headers = jsonData.length > 0 ? Object.keys(jsonData[0]) : [];
+    // Get raw 2D array to detect header rows
+    const rawArray: unknown[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+    if (rawArray.length === 0) {
+      return NextResponse.json({ error: 'The spreadsheet appears to be empty.' }, { status: 400 });
+    }
+
+    // Smart header detection: find the best header row
+    const headerRowIndex = detectHeaderRow(rawArray);
+    
+    // Use the detected header row as column names
+    const headerRow = rawArray[headerRowIndex] as (string | number)[];
+    const headers = headerRow.map((h, i) => {
+      const val = String(h).trim();
+      return val && val !== 'undefined' && val !== 'null' && val !== '' 
+        ? val 
+        : `Column_${i + 1}`;
+    });
+
+    // Build data from rows AFTER the header row
+    const dataRows = rawArray.slice(headerRowIndex + 1);
+    const jsonData: Record<string, unknown>[] = [];
+
+    for (const row of dataRows) {
+ // skip completely empty rows
+      if ((row as unknown[]).every((cell) => cell === null || cell === undefined || cell === '')) {
+        continue;
+      }
+      const record: Record<string, unknown> = {};
+      for (let i = 0; i < headers.length; i++) {
+        record[headers[i]] = (row as unknown[])[i] ?? '';
+      }
+      jsonData.push(record);
+    }
+
+    // If smart detection skipped rows, include that info
+    const skippedRows = headerRowIndex;
 
     const stats = computeStats(jsonData, headers);
 
@@ -36,6 +70,9 @@ export async function POST(request: NextRequest) {
       sheetName,
       sheetCount: workbook.SheetNames.length,
       allSheetNames: workbook.SheetNames,
+      headerRowIndex,
+      skippedRows,
+      totalRawRows: rawArray.length,
     });
   } catch (error) {
     console.error('File processing error:', error);
@@ -44,6 +81,93 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
+}
+
+/**
+ * Detects the most likely header row in a 2D array.
+ * 
+ * Strategy:
+ * 1. Score each row based on how many non-empty, non-numeric string cells it has
+ * 2. Prefer rows that look like headers (text-heavy, no all-numeric values)
+ * 3. Skip rows that are mostly empty or look like merged title cells
+ */
+function detectHeaderRow(rows: unknown[][]): number {
+  if (rows.length === 0) return 0;
+
+  const maxCols = Math.max(...rows.slice(0, 10).map((r) => (r as unknown[]).length));
+
+  let bestRow = 0;
+  let bestScore = -1;
+
+  // Only scan the first 20 rows for header detection
+  const scanLimit = Math.min(rows.length, 20);
+
+  for (let i = 0; i < scanLimit; i++) {
+    const row = rows[i] as unknown[];
+    const rowLen = row.length;
+    if (rowLen === 0) continue;
+
+    let nonEmpty = 0;
+    let textCells = 0;
+    let numericCells = 0;
+    let shortText = 0; // short text like headers tend to be
+
+    for (let j = 0; j < rowLen; j++) {
+      const cell = row[j];
+      if (cell === null || cell === undefined || cell === '') continue;
+      nonEmpty++;
+
+      if (typeof cell === 'number') {
+        numericCells++;
+      } else if (typeof cell === 'string') {
+        const trimmed = cell.trim();
+        if (trimmed.length > 0 && isNaN(Number(trimmed))) {
+          textCells++;
+          if (trimmed.length <= 50) shortText++;
+        }
+      }
+    }
+
+    if (nonEmpty === 0) continue;
+
+    // A good header row has:
+    // - High text-to-total ratio (mostly text, few numbers)
+    // - Not too many non-empty cells (title rows often span few cols)
+    // - Short text values (headers are usually concise)
+    // - Good fill rate (most columns have a header)
+    
+    const fillRate = nonEmpty / Math.max(rowLen, maxCols);
+    const textRatio = textCells / nonEmpty;
+    const shortTextRatio = shortText / Math.max(nonEmpty, 1);
+    
+    // Penalize rows that are mostly numeric (likely data, not headers)
+    const numericPenalty = numericCells / Math.max(nonEmpty, 1);
+    
+    // Penalize rows with very long text (likely titles/descriptions, not headers)
+    const longTextCells = nonEmpty - shortText;
+    const longTextPenalty = longTextCells / Math.max(nonEmpty, 1);
+
+    // Scoring formula
+    let score = 0;
+    score += textRatio * 40;           // High text ratio is good
+    score += shortTextRatio * 25;      // Short text is header-like
+    score += fillRate * 20;            // Good fill rate
+    score -= numericPenalty * 30;      // Numeric cells reduce score
+    score -= longTextPenalty * 15;     // Long text reduces score
+    
+    // Bonus: if fillRate > 0.7 and textRatio > 0.8, this is very likely a header
+    if (fillRate > 0.7 && textRatio > 0.8) score += 10;
+    
+    // Small bonus for having exactly the max number of columns filled
+    if (nonEmpty >= maxCols * 0.8) score += 5;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestRow = i;
+    }
+  }
+
+  return bestRow;
 }
 
 function computeStats(data: Record<string, unknown>[], headers: string[]) {
@@ -59,7 +183,7 @@ function computeStats(data: Record<string, unknown>[], headers: string[]) {
     missingCells += nullCount;
 
     const type = detectColumnType(values);
-    const unique = new Set(values.filter((v) => v !== null && v !== undefined && v !== '')).size;
+    const unique = new Set(values.filter((v) => v !== null && v !== undefined && v !== '').map(String)).size;
     const sampleValues = values
       .filter((v) => v !== null && v !== undefined && v !== '')
       .slice(0, 3)
@@ -84,14 +208,19 @@ function detectColumnType(values: unknown[]): string {
   let boolCount = 0;
 
   for (const v of nonEmpty) {
-    if (typeof v === 'number' || (typeof v === 'string' && !isNaN(Number(v)) && v.trim() !== '')) {
+    if (typeof v === 'number') {
       numCount++;
-    }
-    if (v instanceof Date || (typeof v === 'string' && !isNaN(Date.parse(v)) && v.length > 6)) {
-      dateCount++;
-    }
-    if (typeof v === 'boolean' || (typeof v === 'string' && ['true', 'false', 'yes', 'no'].includes(v.toLowerCase()))) {
-      boolCount++;
+    } else if (typeof v === 'string') {
+      const trimmed = v.trim();
+      if (trimmed !== '' && !isNaN(Number(trimmed))) {
+        numCount++;
+      }
+      if (trimmed.length > 6 && !isNaN(Date.parse(trimmed))) {
+        dateCount++;
+      }
+      if (['true', 'false', 'yes', 'no'].includes(trimmed.toLowerCase())) {
+        boolCount++;
+      }
     }
   }
 

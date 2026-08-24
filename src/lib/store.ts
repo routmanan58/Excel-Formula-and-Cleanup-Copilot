@@ -44,6 +44,9 @@ interface ExcelCopilotState {
   processedData: Record<string, unknown>[] | null;
   headers: string[];
   stats: DataStats | null;
+  fileBuffer: number[] | null;
+  headerRowIndex: number;
+  totalRawRows: number;
 
   // Chat state
   messages: ChatMessage[];
@@ -62,6 +65,9 @@ interface ExcelCopilotState {
   setRawData: (data: Record<string, unknown>[], headers: string[]) => void;
   setProcessedData: (data: Record<string, unknown>[]) => void;
   setStats: (stats: DataStats) => void;
+  setFileBuffer: (buffer: number[]) => void;
+  setHeaderRowIndex: (index: number) => void;
+  setTotalRawRows: (rows: number) => void;
   addMessage: (role: 'user' | 'assistant' | 'system', content: string, codeBlocks?: { language: string; code: string }[]) => void;
   setTyping: (typing: boolean) => void;
   addCleanupAction: (action: Omit<CleanupAction, 'id' | 'timestamp'>) => void;
@@ -79,6 +85,9 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set) => ({
   processedData: null,
   headers: [],
   stats: null,
+  fileBuffer: null,
+  headerRowIndex: 0,
+  totalRawRows: 0,
   messages: [
     {
       id: 'welcome',
@@ -97,6 +106,9 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set) => ({
   setRawData: (data, headers) => set({ rawData: data, headers }),
   setProcessedData: (data) => set({ processedData: data }),
   setStats: (stats) => set({ stats }),
+  setFileBuffer: (buffer) => set({ fileBuffer: buffer }),
+  setHeaderRowIndex: (index) => set({ headerRowIndex: index }),
+  setTotalRawRows: (rows) => set({ totalRawRows: rows }),
   addMessage: (role, content, codeBlocks) =>
     set((state) => ({
       messages: [
@@ -134,6 +146,9 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set) => ({
       processedData: null,
       headers: [],
       stats: null,
+      fileBuffer: null,
+      headerRowIndex: 0,
+      totalRawRows: 0,
       cleanupHistory: [],
       selectedCells: [],
       messages: [
