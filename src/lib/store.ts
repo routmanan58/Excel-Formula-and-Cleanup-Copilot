@@ -69,6 +69,7 @@ interface ExcelCopilotState {
   setHeaderRowIndex: (index: number) => void;
   setTotalRawRows: (rows: number) => void;
   addMessage: (role: 'user' | 'assistant' | 'system', content: string, codeBlocks?: { language: string; code: string }[]) => void;
+  clearMessages: () => void;
   setTyping: (typing: boolean) => void;
   addCleanupAction: (action: Omit<CleanupAction, 'id' | 'timestamp'>) => void;
   setActiveTab: (tab: 'chat' | 'tools' | 'stats') => void;
@@ -88,14 +89,7 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set) => ({
   fileBuffer: null,
   headerRowIndex: 0,
   totalRawRows: 0,
-  messages: [
-    {
-      id: 'welcome',
-      role: 'system',
-      content: 'Welcome to **Excel Copilot**. Upload a spreadsheet to get started. I can help you clean data, generate formulas, detect anomalies, and prepare your dataset for analysis.',
-      timestamp: new Date(),
-    },
-  ],
+  messages: [],
   isTyping: false,
   cleanupHistory: [],
   activeTab: 'chat',
@@ -122,6 +116,7 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set) => ({
         },
       ],
     })),
+  clearMessages: () => set({ messages: [] }),
   setTyping: (typing) => set({ isTyping: typing }),
   addCleanupAction: (action) =>
     set((state) => ({
@@ -151,13 +146,6 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set) => ({
       totalRawRows: 0,
       cleanupHistory: [],
       selectedCells: [],
-      messages: [
-        {
-          id: 'welcome',
-          role: 'system',
-          content: 'Welcome to **Excel Copilot**. Upload a spreadsheet to get started.',
-          timestamp: new Date(),
-        },
-      ],
+      messages: [],
     }),
 }));

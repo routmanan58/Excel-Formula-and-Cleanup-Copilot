@@ -1,0 +1,1128 @@
+<!-- Agentic Workspace -->
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Excel Copilot Next</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary": "#000000",
+                      "surface-container-high": "#e6e8ea",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-container": "#009668",
+                      "on-background": "#191c1e",
+                      "surface-dim": "#d8dadc",
+                      "primary-fixed-dim": "#bec6e0",
+                      "inverse-on-surface": "#eff1f3",
+                      "on-primary": "#ffffff",
+                      "background": "#f7f9fb",
+                      "on-secondary-fixed-variant": "#2f2ebe",
+                      "error": "#ba1a1a",
+                      "on-primary-fixed": "#131b2e",
+                      "on-surface-variant": "#45464d",
+                      "surface-container-low": "#f2f4f6",
+                      "surface-container-lowest": "#ffffff",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "primary-container": "#131b2e",
+                      "surface-container": "#eceef0",
+                      "primary": "#000000",
+                      "surface-variant": "#e0e3e5",
+                      "outline": "#76777d",
+                      "on-tertiary-fixed-variant": "#005236",
+                      "secondary": "#4648d4",
+                      "on-tertiary-fixed": "#002113",
+                      "secondary-fixed": "#e1e0ff",
+                      "secondary-fixed-dim": "#c0c1ff",
+                      "outline-variant": "#c6c6cd",
+                      "on-error": "#ffffff",
+                      "inverse-surface": "#2d3133",
+                      "on-tertiary": "#ffffff",
+                      "secondary-container": "#6063ee",
+                      "on-secondary-fixed": "#07006c",
+                      "tertiary-container": "#002113",
+                      "surface-bright": "#f7f9fb",
+                      "on-secondary-container": "#fffbff",
+                      "on-surface": "#191c1e",
+                      "tertiary-fixed": "#6ffbbe",
+                      "surface": "#f7f9fb",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#4edea3",
+                      "on-primary-container": "#7c839b",
+                      "error-container": "#ffdad6",
+                      "primary-fixed": "#dae2fd",
+                      "surface-container-highest": "#e0e3e5",
+                      "inverse-primary": "#bec6e0",
+                      "surface-tint": "#565e74"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "cell-padding-y": "4px",
+                      "sidebar-width": "280px",
+                      "unit": "4px",
+                      "container-margin": "24px",
+                      "gutter": "16px",
+                      "cell-padding-x": "8px"
+              },
+              "fontFamily": {
+                      "code-md": [
+                              "JetBrains Mono"
+                      ],
+                      "code-sm": [
+                              "JetBrains Mono"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "headline-sm": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "code-md": [
+                              "13px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "code-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-sm": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .ai_gradient {
+            background: linear-gradient(135deg, #4648d4 0%, #6063ee 100%);
+        }
+        .ai-pulse {
+            animation: pulse-border 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse-border {
+            0%, 100% {
+                border-color: rgba(70, 72, 212, 0.2);
+            }
+            50% {
+                border-color: rgba(70, 72, 212, 1);
+            }
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* Custom scrollbar for grid */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f7f9fb;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #c6c6cd;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #76777d;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface h-screen w-screen overflow-hidden flex flex-col font-body-md text-body-md">
+<!-- TopNavBar -->
+<header class="flex justify-between items-center w-full px-container-margin py-cell-padding-y max-w-full bg-surface-container-lowest border-b border-outline-variant z-10 docked full-width top-0">
+<div class="flex items-center gap-6">
+<div class="text-headline-md font-headline-md font-bold text-tertiary">Excel Copilot Next</div>
+<nav class="hidden md:flex gap-4">
+<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">File</a>
+<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Edit</a>
+<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Insert</a>
+<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Data</a>
+<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Review</a>
+</nav>
+</div>
+<div class="flex-1 max-w-xl mx-8">
+<div class="relative flex items-center w-full h-8 rounded bg-surface-container-low border border-outline-variant px-3 shadow-inner">
+<span class="material-symbols-outlined text-outline text-sm mr-2" style="font-variation-settings: 'FILL' 0;">function</span>
+<input class="w-full bg-transparent border-none focus:ring-0 p-0 text-code-md font-code-md text-on-surface" type="text" value='=COPILOT("Extract company name", B12)'/>
+<span class="absolute right-3 text-outline-variant text-code-sm font-code-sm italic pointer-events-none">Extract company name from B12</span>
+</div>
+</div>
+<div class="flex items-center gap-4">
+<button class="bg-primary text-on-primary px-4 py-1.5 rounded text-label-caps font-label-caps font-bold hover:opacity-90 transition-opacity">Share</button>
+<div class="flex gap-2 text-on-surface-variant">
+<button class="hover:bg-surface-container-low p-1 rounded transition-colors"><span class="material-symbols-outlined" data-icon="account_circle">account_circle</span></button>
+<button class="hover:bg-surface-container-low p-1 rounded transition-colors"><span class="material-symbols-outlined" data-icon="settings">settings</span></button>
+<button class="hover:bg-surface-container-low p-1 rounded transition-colors"><span class="material-symbols-outlined" data-icon="help">help</span></button>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden relative">
+<!-- SideNavBar -->
+<aside class="flex flex-col h-full w-sidebar-width bg-surface-container-low border-r border-outline-variant shadow-sm z-20 flex-shrink-0 pt-4 pb-4 px-3 gap-6 overflow-y-auto">
+<div class="flex items-center gap-3 px-2">
+<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container font-bold text-headline-sm">C</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-secondary font-bold">AI Workspace</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Agentic Workflow Active</p>
+</div>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 bg-secondary-container text-on-secondary-container rounded-lg font-semibold text-body-sm font-body-sm scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="assignment_turned_in">assignment_turned_in</span> Planner
+                </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span> Agents
+                </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined" data-icon="database">database</span> Memory
+                </a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span> Logs
+                </a>
+</nav>
+<button class="w-full py-2 bg-primary text-on-primary rounded text-label-caps font-label-caps font-bold mt-4 hover:opacity-90 transition-opacity">New Analysis Plan</button>
+<!-- Active Plan Section -->
+<div class="mt-4 flex-1">
+<h3 class="text-label-caps font-label-caps text-secondary mb-3 px-2">ACTIVE PLAN</h3>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full ai_gradient"></div>
+<h4 class="font-bold text-body-md mb-1">Reconcile Q3 Expenses</h4>
+<p class="text-body-sm text-on-surface-variant mb-4">Step 2 of 4</p>
+<ul class="space-y-3 relative pl-4 border-l border-surface-variant ml-2">
+<li class="relative text-body-sm text-outline">
+<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-surface-container-high border-2 border-surface-container-lowest"></span>
+<span class="line-through">1. Ingest Bank Statements</span>
+</li>
+<li class="relative text-body-sm font-semibold text-secondary">
+<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-secondary border-2 border-surface-container-lowest shadow-[0_0_8px_rgba(70,72,212,0.6)]"></span>
+                            2. Standardizing Transaction Dates
+                            <div class="mt-2 text-code-sm bg-surface-container-low p-2 rounded border border-outline-variant break-all">Converting 'MM-DD-YY' to 'YYYY-MM-DD'</div>
+</li>
+<li class="relative text-body-sm text-on-surface-variant">
+<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-surface-container-lowest border-2 border-surface-variant"></span>
+                            3. Match Ledger Entries
+                        </li>
+<li class="relative text-body-sm text-on-surface-variant">
+<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-surface-container-lowest border-2 border-surface-variant"></span>
+                            4. Flag Discrepancies
+                        </li>
+</ul>
+</div>
+</div>
+</aside>
+<!-- Main Workspace Canvas (Grid) -->
+<main class="flex-1 bg-surface-container-lowest overflow-auto relative">
+<!-- Grid Structure (Simulated) -->
+<div class="w-[2000px] h-[1500px] bg-white text-code-sm font-code-sm relative">
+<!-- Column Headers -->
+<div class="flex border-b border-surface-variant bg-surface-container sticky top-0 z-10">
+<div class="w-12 h-8 border-r border-surface-variant bg-surface-container-high sticky left-0 z-20"></div>
+<div class="w-32 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">A</div>
+<div class="w-64 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">B</div>
+<div class="w-64 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold bg-secondary-fixed text-on-secondary-fixed">C</div>
+<div class="w-48 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">D</div>
+<div class="w-48 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">E</div>
+</div>
+<!-- Row 10 -->
+<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">10</div>
+<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8890</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Payment to Acme Corp Services LLC</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-secondary">Acme Corp</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$4,500.00</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Software</div>
+</div>
+<!-- Row 11 -->
+<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">11</div>
+<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8891</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Wire Transfer - Global Tech Industries</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-secondary">Global Tech</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$12,050.00</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Hardware</div>
+</div>
+<!-- Row 12 (Active AI Cell) -->
+<div class="flex border-b border-surface-variant h-8 relative">
+<div class="absolute left-0 top-0 w-full h-full bg-secondary-fixed opacity-10 pointer-events-none"></div>
+<div class="w-12 border-r border-surface-variant bg-secondary-fixed text-on-secondary-fixed font-bold flex items-center justify-center sticky left-0 z-10">12</div>
+<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8892</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Invoice #4402 - CloudSync Solutions Inc.</div>
+<!-- Active Cell C12 -->
+<div class="w-64 border-2 border-secondary bg-white px-2 flex items-center relative z-10 ai-pulse shadow-[0_0_12px_rgba(70,72,212,0.2)]">
+<span class="text-secondary font-bold mr-1 truncate">=COPILOT("Extract company name", B12)</span>
+<div class="absolute -right-1 -top-1 w-2 h-2 rounded-full bg-secondary ai-pulse"></div>
+</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$899.99</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Cloud Services</div>
+</div>
+<!-- AI Insight Chip pointing to C12 -->
+<div class="absolute left-[540px] top-[108px] bg-secondary-fixed/80 backdrop-blur-sm border border-secondary text-on-secondary-fixed px-3 py-1.5 rounded-full text-code-sm shadow-sm flex items-center gap-2 z-20">
+<span class="material-symbols-outlined text-[14px]">auto_awesome</span>
+                     Extracting 'CloudSync Solutions'
+                </div>
+<!-- Row 13 -->
+<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">13</div>
+<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8893</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Monthly Retainer - Legal Advisors Group</div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center text-outline italic">Pending...</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$2,000.00</div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Legal</div>
+</div>
+<!-- Row 14 -->
+<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">14</div>
+<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline"></div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface"></div>
+<div class="w-64 border-r border-surface-variant px-2 flex items-center"></div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end"></div>
+<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline"></div>
+</div>
+</div>
+<!-- Generative UI Floating Card -->
+<div class="absolute right-8 top-8 w-80 glass-panel border border-outline-variant rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] z-30 overflow-hidden">
+<div class="px-4 py-3 border-b border-outline-variant flex justify-between items-center bg-white/50">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">analytics</span>
+<h4 class="font-headline-sm text-headline-sm font-semibold">Scenario Simulation</h4>
+</div>
+<button class="text-outline hover:text-on-surface"><span class="material-symbols-outlined text-sm">close</span></button>
+</div>
+<div class="p-4 bg-white/40">
+<!-- Placeholder for Chart -->
+<div class="h-32 bg-surface-container-low rounded border border-surface-variant mb-4 flex items-center justify-center relative overflow-hidden">
+<div class="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-secondary-fixed/50 to-transparent"></div>
+<svg class="absolute inset-0 w-full h-full text-secondary" preserveaspectratio="none" viewbox="0 0 100 100">
+<path d="M0,80 Q20,90 40,60 T80,40 T100,20" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+</svg>
+<span class="text-outline text-body-sm relative z-10 bg-white/80 px-2 py-1 rounded">Projected Trend</span>
+</div>
+<div class="space-y-4">
+<div>
+<div class="flex justify-between text-body-sm mb-1">
+<label class="font-medium">Growth Rate</label>
+<span class="text-secondary font-code-sm">8.5%</span>
+</div>
+<input class="w-full h-1 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary" max="100" min="0" type="range" value="35"/>
+</div>
+<div>
+<div class="flex justify-between text-body-sm mb-1">
+<label class="font-medium">Market Volatility</label>
+<span class="text-secondary font-code-sm">High</span>
+</div>
+<input class="w-full h-1 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary" max="100" min="0" type="range" value="80"/>
+</div>
+</div>
+<button class="w-full mt-5 py-2 ai_gradient text-on-primary rounded text-body-md font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm">save_alt</span> Commit to Sheet
+                    </button>
+</div>
+</div>
+</main>
+</div>
+</body></html>
+
+<!-- Proactive Analytics & Python Integration -->
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Excel Copilot Next - Advanced Analysis</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "tertiary": "#000000",
+                      "surface-container-high": "#e6e8ea",
+                      "on-secondary": "#ffffff",
+                      "on-tertiary-container": "#009668",
+                      "on-background": "#191c1e",
+                      "surface-dim": "#d8dadc",
+                      "primary-fixed-dim": "#bec6e0",
+                      "inverse-on-surface": "#eff1f3",
+                      "on-primary": "#ffffff",
+                      "background": "#f7f9fb",
+                      "on-secondary-fixed-variant": "#2f2ebe",
+                      "error": "#ba1a1a",
+                      "on-primary-fixed": "#131b2e",
+                      "on-surface-variant": "#45464d",
+                      "surface-container-low": "#f2f4f6",
+                      "surface-container-lowest": "#ffffff",
+                      "on-primary-fixed-variant": "#3f465c",
+                      "primary-container": "#131b2e",
+                      "surface-container": "#eceef0",
+                      "primary": "#000000",
+                      "surface-variant": "#e0e3e5",
+                      "outline": "#76777d",
+                      "on-tertiary-fixed-variant": "#005236",
+                      "secondary": "#4648d4",
+                      "on-tertiary-fixed": "#002113",
+                      "secondary-fixed": "#e1e0ff",
+                      "secondary-fixed-dim": "#c0c1ff",
+                      "outline-variant": "#c6c6cd",
+                      "on-error": "#ffffff",
+                      "inverse-surface": "#2d3133",
+                      "on-tertiary": "#ffffff",
+                      "secondary-container": "#6063ee",
+                      "on-secondary-fixed": "#07006c",
+                      "tertiary-container": "#002113",
+                      "surface-bright": "#f7f9fb",
+                      "on-secondary-container": "#fffbff",
+                      "on-surface": "#191c1e",
+                      "tertiary-fixed": "#6ffbbe",
+                      "surface": "#f7f9fb",
+                      "on-error-container": "#93000a",
+                      "tertiary-fixed-dim": "#4edea3",
+                      "on-primary-container": "#7c839b",
+                      "error-container": "#ffdad6",
+                      "primary-fixed": "#dae2fd",
+                      "surface-container-highest": "#e0e3e5",
+                      "inverse-primary": "#bec6e0",
+                      "surface-tint": "#565e74"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.125rem",
+                      "lg": "0.25rem",
+                      "xl": "0.5rem",
+                      "full": "0.75rem"
+              },
+              "spacing": {
+                      "cell-padding-y": "4px",
+                      "sidebar-width": "280px",
+                      "unit": "4px",
+                      "container-margin": "24px",
+                      "gutter": "16px",
+                      "cell-padding-x": "8px"
+              },
+              "fontFamily": {
+                      "code-md": [
+                              "JetBrains Mono"
+                      ],
+                      "code-sm": [
+                              "JetBrains Mono"
+                      ],
+                      "display-lg": [
+                              "Inter"
+                      ],
+                      "headline-md": [
+                              "Inter"
+                      ],
+                      "label-caps": [
+                              "Inter"
+                      ],
+                      "body-sm": [
+                              "Inter"
+                      ],
+                      "headline-sm": [
+                              "Inter"
+                      ],
+                      "body-md": [
+                              "Inter"
+                      ]
+              },
+              "fontSize": {
+                      "code-md": [
+                              "13px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "500"
+                              }
+                      ],
+                      "code-sm": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "display-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "label-caps": [
+                              "11px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-sm": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "headline-sm": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "body-md": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "fontWeight": "400"
+                              }
+                      ]
+              }
+      },
+          },
+        }
+      </script>
+<style>
+        .ai-gradient {
+            background: linear-gradient(135deg, #4648d4 0%, #6063ee 100%);
+        }
+        .ai-gradient-text {
+            background: linear-gradient(135deg, #4648d4 0%, #6063ee 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .glass-panel {
+            background: rgba(25, 28, 30, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .grid-cell {
+            border: 1px solid #f2f4f6;
+            padding: 4px 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: #191c1e;
+        }
+        .grid-header {
+            background: #f7f9fb;
+            font-weight: 600;
+            color: #76777d;
+            text-align: center;
+        }
+        .pulse-ring {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: .5; transform: scale(1.1); }
+        }
+      </style>
+</head>
+<body class="bg-background text-on-background font-body-md h-screen overflow-hidden flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest text-primary flex justify-between items-center w-full px-container-margin py-cell-padding-y max-w-full border-b border-outline-variant docked full-width top-0 z-40">
+<div class="flex items-center gap-6">
+<span class="text-headline-md font-headline-md font-bold text-tertiary">Excel Copilot Next</span>
+<nav class="hidden md:flex gap-4">
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">File</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Edit</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Insert</a>
+<a class="text-secondary font-bold border-b-2 border-secondary text-label-caps font-label-caps opacity-80 transition-all duration-150 px-2 py-1" href="#">Data</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Review</a>
+</nav>
+</div>
+<!-- Search Bar: on_left (simulated position) -->
+<div class="flex-1 max-w-md mx-6 relative hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1.5 text-outline text-sm" data-icon="search">search</span>
+<input class="w-full bg-surface-container-low border-none rounded-full py-1.5 pl-10 pr-4 text-body-sm font-body-sm focus:ring-2 focus:ring-secondary focus:bg-surface-container-lowest transition-all" placeholder="Search commands or ask AI..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="bg-primary text-on-primary text-label-caps font-label-caps px-4 py-1.5 rounded-full hover:bg-surface-tint transition-colors shadow-sm">Share</button>
+<div class="flex gap-2 text-on-surface-variant">
+<button class="hover:bg-surface-container-low p-1 rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="help">help</span></button>
+<button class="hover:bg-surface-container-low p-1 rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span></button>
+<button class="hover:bg-surface-container-low p-1 rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span></button>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden relative">
+<!-- SideNavBar -->
+<aside class="bg-surface-container-low text-secondary flex flex-col h-full w-sidebar-width border-r border-outline-variant shadow-sm z-30 shrink-0">
+<div class="p-container-margin border-b border-outline-variant/50">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-background">AI Workspace</h2>
+<p class="text-body-sm font-body-sm text-outline">Agentic Workflow Active</p>
+</div>
+</div>
+<button class="w-full ai-gradient text-on-primary text-label-caps font-label-caps py-2 rounded-lg hover:shadow-md transition-all flex items-center justify-center gap-2">
+<span class="material-symbols-outlined text-sm" data-icon="add">add</span> New Analysis Plan
+                </button>
+</div>
+<nav class="flex-1 py-4 px-2 space-y-1">
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="assignment_turned_in">assignment_turned_in</span> Planner
+                </a>
+<a class="flex items-center gap-3 px-4 py-2 bg-secondary-container text-on-secondary-container rounded-lg font-semibold scale-95 transition-transform text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="smart_toy">smart_toy</span> Agents
+                </a>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="database">database</span> Memory
+                </a>
+<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="history">history</span> Logs
+                </a>
+</nav>
+<!-- Memory Context Panel -->
+<div class="p-4 border-t border-outline-variant/50 bg-surface-bright flex-1 overflow-y-auto">
+<div class="flex items-center justify-between mb-3">
+<h3 class="text-label-caps font-label-caps text-on-surface-variant">Enterprise Memory</h3>
+<span class="material-symbols-outlined text-xs text-outline" data-icon="sync">sync</span>
+</div>
+<div class="space-y-3">
+<div class="bg-surface-container-lowest p-3 rounded border border-outline-variant/30 text-xs">
+<div class="flex items-center gap-2 mb-1 text-secondary">
+<span class="material-symbols-outlined text-[14px]" data-icon="manage_search">manage_search</span>
+<span class="font-semibold">RAG Retrieval</span>
+</div>
+<p class="text-on-surface-variant mb-2">Q3 Server Load historical context retrieved from 'Infra_2023.pdf'</p>
+<div class="pl-2 border-l-2 border-secondary/30 text-outline italic">
+                            "Typical anomalous spikes during Q3 marketing campaigns range from 150-200% above baseline. Anything exceeding 300% indicates a potential DDoS or misconfigured container."
+                        </div>
+</div>
+</div>
+</div>
+</aside>
+<!-- Main Workspace (Grid Canvas) -->
+<main class="flex-1 flex flex-col bg-surface-container-lowest overflow-hidden relative">
+<!-- Formula Bar -->
+<div class="h-10 border-b border-surface-variant flex items-center px-2 bg-surface-bright shrink-0">
+<div class="w-12 text-center text-outline text-label-caps font-label-caps border-r border-surface-variant mr-2">fx</div>
+<div class="flex-1 font-code-md text-code-md text-on-surface relative">
+<span class="text-on-surface">df['Server_Load'].describe()</span>
+<span class="text-outline-variant absolute left-0 pointer-events-none opacity-0">df['Server_Load'].describe() # AI Suggestion</span>
+</div>
+</div>
+<!-- Spreadsheet Grid -->
+<div class="flex-1 overflow-auto bg-surface-container-lowest relative" id="grid-container">
+<!-- Column Headers -->
+<div class="flex sticky top-0 z-10 bg-surface-bright">
+<div class="w-10 grid-cell grid-header border-b-2 border-surface-variant"></div>
+<div class="w-24 grid-cell grid-header">A</div>
+<div class="w-32 grid-cell grid-header">B</div>
+<div class="w-32 grid-cell grid-header">C</div>
+<div class="w-40 grid-cell grid-header">D</div>
+<div class="w-32 grid-cell grid-header">E</div>
+<div class="w-48 grid-cell grid-header">F</div>
+</div>
+<!-- Rows -->
+<div class="flex">
+<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">42</div>
+<div class="w-24 grid-cell">2024-10-24</div>
+<div class="w-32 grid-cell">us-east-1</div>
+<div class="w-32 grid-cell text-right">45.2</div>
+<div class="w-40 grid-cell text-right">1024</div>
+<div class="w-32 grid-cell text-center">OK</div>
+<div class="w-48 grid-cell">Normal operation</div>
+</div>
+<div class="flex">
+<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">43</div>
+<div class="w-24 grid-cell">2024-10-24</div>
+<div class="w-32 grid-cell">us-east-2</div>
+<div class="w-32 grid-cell text-right">48.7</div>
+<div class="w-40 grid-cell text-right">1105</div>
+<div class="w-32 grid-cell text-center">OK</div>
+<div class="w-48 grid-cell">Normal operation</div>
+</div>
+<div class="flex bg-surface-container-low">
+<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">44</div>
+<div class="w-24 grid-cell">2024-10-24</div>
+<div class="w-32 grid-cell">eu-west-1</div>
+<div class="w-32 grid-cell text-right text-error font-bold">210.5</div>
+<div class="w-40 grid-cell text-right font-bold text-error">8940</div>
+<div class="w-32 grid-cell text-center text-error">WARN</div>
+<div class="w-48 grid-cell border-2 border-secondary relative group cursor-pointer bg-secondary-fixed/20">
+<span class="pulse-ring absolute -left-1 -top-1 w-2 h-2 rounded-full bg-secondary"></span>
+                        High Traffic Spike
+                        
+                        <!-- AI Proactive Insight Popover (Level 3 Glassmorphic) -->
+<div class="absolute left-full ml-4 top-0 w-72 glass-panel text-on-primary p-4 rounded-xl shadow-2xl z-50 pointer-events-auto border border-outline/30">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-tertiary-fixed" data-icon="insights">insights</span>
+<div>
+<h4 class="text-body-md font-body-md font-semibold mb-1 text-on-primary">Proactive Insight</h4>
+<p class="text-body-sm font-body-sm text-surface-dim mb-3">Anomaly Detected: Server load is 400% higher than the historical average for this region on Thursdays.</p>
+<div class="flex gap-2">
+<button class="bg-tertiary-fixed text-on-tertiary-fixed text-label-caps font-label-caps px-3 py-1.5 rounded hover:bg-tertiary-fixed-dim transition-colors shadow-sm">Isolate Node</button>
+<button class="bg-transparent border border-outline text-on-primary text-label-caps font-label-caps px-3 py-1.5 rounded hover:bg-surface-variant/20 transition-colors">View Logs</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="flex">
+<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">45</div>
+<div class="w-24 grid-cell">2024-10-24</div>
+<div class="w-32 grid-cell">ap-south-1</div>
+<div class="w-32 grid-cell text-right">32.1</div>
+<div class="w-40 grid-cell text-right">850</div>
+<div class="w-32 grid-cell text-center">OK</div>
+<div class="w-48 grid-cell">Normal operation</div>
+</div>
+<!-- Python Execution Block (Inline in Spreadsheet) -->
+<div class="flex mt-8 mb-4 relative ml-10">
+<!-- Indicator Line -->
+<div class="absolute -left-6 top-0 bottom-0 w-1 ai-gradient rounded-full"></div>
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-sm w-[800px] flex flex-col">
+<div class="flex items-center justify-between px-4 py-2 border-b border-outline-variant/50 bg-surface-container-low rounded-t-lg">
+<div class="flex items-center gap-2">
+<img alt="Python Logo" class="w-4 h-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBrqq28yeNGXlxXo-PAEqSt4aqFmW1CtRBkVvUmhuKX1ccln5_l9Qfc_9r9AplEOlr79JvOQO8H_w55JMFhjLLVOBiLJ8wMiFJKEEmaQMdCiet6dyzIJG4Md4AbCdrvV6aKs7XWnBz9USp7GRSiFcKTOh7DZ4BfG-XU0vpw3sNE8aWKSMG1WMNBiPFbvRbRtP6ixubWb84YvHuK66TgFsPM-ExO4ScAIKDcwRtEz0XWmtiUzor1j1XO"/>
+<span class="text-label-caps font-label-caps text-on-surface-variant">Python Cell [1]</span>
+</div>
+<div class="flex gap-2">
+<button class="text-outline hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[16px]" data-icon="play_arrow">play_arrow</span></button>
+<button class="text-outline hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[16px]" data-icon="more_vert">more_vert</span></button>
+</div>
+</div>
+<!-- Code Area -->
+<div class="p-4 bg-[#1e1e1e] text-[#d4d4d4] font-code-md text-code-md overflow-x-auto rounded-b-lg">
+<pre><code><span class="text-[#569cd6]">import</span> pandas <span class="text-[#569cd6]">as</span> pd
+<span class="text-[#569cd6]">import</span> matplotlib.pyplot <span class="text-[#569cd6]">as</span> plt
+<span class="text-[#569cd6]">import</span> seaborn <span class="text-[#569cd6]">as</span> sns
+
+<span class="text-[#6a9955]"># Filter data for eu-west-1 anomaly investigation</span>
+anomaly_df = df[df[<span class="text-[#ce9178]">'Region'</span>] == <span class="text-[#ce9178]">'eu-west-1'</span>]
+
+plt.figure(figsize=(<span class="text-[#b5cea8]">10</span>, <span class="text-[#b5cea8]">4</span>))
+sns.lineplot(data=anomaly_df, x=<span class="text-[#ce9178]">'Timestamp'</span>, y=<span class="text-[#ce9178]">'Server_Load'</span>, color=<span class="text-[#ce9178]">'#ba1a1a'</span>)
+plt.axhline(y=<span class="text-[#b5cea8]">50</span>, color=<span class="text-[#ce9178]">'#76777d'</span>, linestyle=<span class="text-[#ce9178]">'--'</span>, label=<span class="text-[#ce9178]">'Baseline Average'</span>)
+plt.title(<span class="text-[#ce9178]">'Load Spike: eu-west-1'</span>)
+plt.show()</code></pre>
+</div>
+<!-- Output Area (Visualization) -->
+<div class="p-4 border-t border-outline-variant bg-surface-container-lowest rounded-b-lg">
+<div class="bg-cover bg-center w-full h-[250px] border border-outline-variant/30 rounded" data-alt="A sophisticated data visualization line chart showing a sudden, sharp spike in server load metric over a time series. The chart has a minimalist, modern white background with clean dark grey axes. A bold red line indicates the metric, rocketing upwards abruptly towards the right side. A subtle dashed horizontal line indicates a much lower historical baseline. The overall aesthetic is professional, analytical, and modern enterprise dashboard style." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBf2-3nyuPEfKoTWww2SVcUcU1Np5otvrnRztpHF2vdPyVMglN81CLxLHlfoi7d2wTqyJbZ66K1EmmxXpKAdeOOFdixeIQeBgTaWr19xX4PIpUUJ03JQ56rHhm4xBQglnPwF21xJVuIAXdpU0aQzateXEbiRbppfmku9Coo6Bj_LlG5raZ3Sj1S2asiXvUQMfciZ_927lIL4nSV8whvw-9K5P3ksX_nGBT-8fdLm50d56q8kUEEVOfp')"></div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>
+
+<!-- AI Traceability & Governance -->
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Observability Engine - Excel Copilot Next</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "tertiary": "#000000",
+                        "surface-container-high": "#e6e8ea",
+                        "on-secondary": "#ffffff",
+                        "on-tertiary-container": "#009668",
+                        "on-background": "#191c1e",
+                        "surface-dim": "#d8dadc",
+                        "primary-fixed-dim": "#bec6e0",
+                        "inverse-on-surface": "#eff1f3",
+                        "on-primary": "#ffffff",
+                        "background": "#f7f9fb",
+                        "on-secondary-fixed-variant": "#2f2ebe",
+                        "error": "#ba1a1a",
+                        "on-primary-fixed": "#131b2e",
+                        "on-surface-variant": "#45464d",
+                        "surface-container-low": "#f2f4f6",
+                        "surface-container-lowest": "#ffffff",
+                        "on-primary-fixed-variant": "#3f465c",
+                        "primary-container": "#131b2e",
+                        "surface-container": "#eceef0",
+                        "primary": "#000000",
+                        "surface-variant": "#e0e3e5",
+                        "outline": "#76777d",
+                        "on-tertiary-fixed-variant": "#005236",
+                        "secondary": "#4648d4",
+                        "on-tertiary-fixed": "#002113",
+                        "secondary-fixed": "#e1e0ff",
+                        "secondary-fixed-dim": "#c0c1ff",
+                        "outline-variant": "#c6c6cd",
+                        "on-error": "#ffffff",
+                        "inverse-surface": "#2d3133",
+                        "on-tertiary": "#ffffff",
+                        "secondary-container": "#6063ee",
+                        "on-secondary-fixed": "#07006c",
+                        "tertiary-container": "#002113",
+                        "surface-bright": "#f7f9fb",
+                        "on-secondary-container": "#fffbff",
+                        "on-surface": "#191c1e",
+                        "tertiary-fixed": "#6ffbbe",
+                        "surface": "#f7f9fb",
+                        "on-error-container": "#93000a",
+                        "tertiary-fixed-dim": "#4edea3",
+                        "on-primary-container": "#7c839b",
+                        "error-container": "#ffdad6",
+                        "primary-fixed": "#dae2fd",
+                        "surface-container-highest": "#e0e3e5",
+                        "inverse-primary": "#bec6e0",
+                        "surface-tint": "#565e74"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.125rem",
+                        "lg": "0.25rem",
+                        "xl": "0.5rem",
+                        "full": "0.75rem"
+                    },
+                    "spacing": {
+                        "cell-padding-y": "4px",
+                        "sidebar-width": "280px",
+                        "unit": "4px",
+                        "container-margin": "24px",
+                        "gutter": "16px",
+                        "cell-padding-x": "8px"
+                    },
+                    "fontFamily": {
+                        "code-md": ["JetBrains Mono"],
+                        "code-sm": ["JetBrains Mono"],
+                        "display-lg": ["Inter"],
+                        "headline-md": ["Inter"],
+                        "label-caps": ["Inter"],
+                        "body-sm": ["Inter"],
+                        "headline-sm": ["Inter"],
+                        "body-md": ["Inter"]
+                    },
+                    "fontSize": {
+                        "code-md": ["13px", { "lineHeight": "20px", "fontWeight": "500" }],
+                        "code-sm": ["11px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+                        "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+                    }
+                },
+            },
+        }
+    </script>
+<style>
+        .ai-gradient {
+            background: linear-gradient(135deg, rgba(70,72,212,0.1) 0%, rgba(106,108,238,0.05) 100%);
+        }
+        .ai-border {
+            border-image: linear-gradient(to right, #4648d4, #6ffbbe) 1;
+        }
+        .log-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        .log-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05); 
+        }
+        .log-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2); 
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-surface h-screen flex flex-col font-body-md overflow-hidden">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest text-primary flex justify-between items-center w-full px-container-margin py-cell-padding-y max-w-full border-b border-outline-variant flat no shadows z-10">
+<div class="flex items-center gap-6">
+<div class="text-headline-md font-headline-md font-bold text-tertiary">Excel Copilot Next</div>
+<nav class="hidden md:flex gap-4">
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">File</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Edit</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Insert</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Data</a>
+<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Review</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="bg-primary text-on-primary px-4 py-1.5 rounded-DEFAULT text-body-sm font-body-sm font-medium hover:opacity-90 transition-opacity">Share</button>
+<div class="flex gap-2 text-outline">
+<button class="p-1 hover:bg-surface-container-low rounded-DEFAULT transition-colors"><span class="material-symbols-outlined" data-icon="account_circle">account_circle</span></button>
+<button class="p-1 hover:bg-surface-container-low rounded-DEFAULT transition-colors"><span class="material-symbols-outlined" data-icon="settings">settings</span></button>
+<button class="p-1 hover:bg-surface-container-low rounded-DEFAULT transition-colors"><span class="material-symbols-outlined" data-icon="help">help</span></button>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- SideNavBar -->
+<aside class="hidden md:flex flex-col h-full w-sidebar-width bg-surface-container-low border-r border-outline-variant shadow-sm z-0">
+<div class="p-4 border-b border-outline-variant">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold">AI</div>
+<div>
+<h2 class="text-headline-sm font-headline-sm text-secondary">AI Workspace</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Agentic Workflow Active</p>
+</div>
+</div>
+<button class="w-full bg-surface-lowest border border-outline-variant text-primary rounded-DEFAULT py-2 text-body-sm font-body-sm hover:bg-surface-container-high transition-colors">New Analysis Plan</button>
+</div>
+<nav class="flex-1 p-2 flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-DEFAULT transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="assignment_turned_in">assignment_turned_in</span>
+<span class="text-body-sm font-body-sm">Planner</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-DEFAULT transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+<span class="text-body-sm font-body-sm">Agents</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-DEFAULT transition-all" href="#">
+<span class="material-symbols-outlined" data-icon="database">database</span>
+<span class="text-body-sm font-body-sm">Memory</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 bg-secondary-container text-on-secondary-container rounded-lg font-semibold scale-95 transition-transform" href="#">
+<span class="material-symbols-outlined" data-icon="history">history</span>
+<span class="text-body-sm font-body-sm">Logs</span>
+</a>
+</nav>
+</aside>
+<!-- Main Content Canvas -->
+<main class="flex-1 overflow-y-auto bg-surface p-container-margin relative flex flex-col gap-6">
+<header class="flex justify-between items-end border-b border-outline-variant pb-4">
+<div>
+<h1 class="text-display-lg font-display-lg text-primary mb-1">Observability Engine</h1>
+<p class="text-on-surface-variant text-body-md font-body-md">Task: <span class="font-semibold text-primary">Forecast Sales for Q4</span> | ID: tx-88291a</p>
+</div>
+<div class="flex gap-2">
+<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant px-2 py-1 rounded text-code-sm font-code-sm">
+<span class="w-2 h-2 rounded-full bg-secondary"></span> Status: Complete
+                     </span>
+</div>
+</header>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+<!-- RAG & Assets Column -->
+<div class="col-span-1 flex flex-col gap-4">
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col h-1/2">
+<h3 class="text-headline-sm font-headline-sm text-primary mb-3 flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary" data-icon="database">database</span> Vector DB RAG Context
+                        </h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">Assets retrieved to inform the forecast model.</p>
+<div class="flex-1 overflow-y-auto space-y-2 pr-2">
+<div class="border border-outline-variant rounded p-2 bg-surface flex items-start gap-3">
+<span class="material-symbols-outlined text-outline mt-0.5" data-icon="description">description</span>
+<div>
+<p class="text-code-md font-code-md text-primary">Sales_Report_2023.pdf</p>
+<p class="text-code-sm font-code-sm text-on-surface-variant mt-1">Relevance Score: 0.94</p>
+</div>
+</div>
+<div class="border border-outline-variant rounded p-2 bg-surface flex items-start gap-3">
+<span class="material-symbols-outlined text-outline mt-0.5" data-icon="description">description</span>
+<div>
+<p class="text-code-md font-code-md text-primary">Regional_Policy_v2.docx</p>
+<p class="text-code-sm font-code-sm text-on-surface-variant mt-1">Relevance Score: 0.88</p>
+</div>
+</div>
+</div>
+</section>
+<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col h-1/2">
+<h3 class="text-headline-sm font-headline-sm text-primary mb-3 flex items-center gap-2">
+<span class="material-symbols-outlined text-error" data-icon="security">security</span> Data Governance
+                        </h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">PII Masking &amp; Redaction Logs</p>
+<div class="flex-1 overflow-y-auto bg-surface border border-outline-variant rounded p-3 text-code-sm font-code-sm space-y-2">
+<div class="flex justify-between items-center pb-2 border-b border-outline-variant/50">
+<span class="text-outline-variant">Row 42</span>
+<span class="text-primary bg-surface-container-high px-1 rounded">Customer Name [REDACTED]</span>
+</div>
+<div class="flex justify-between items-center pb-2 border-b border-outline-variant/50">
+<span class="text-outline-variant">Row 89</span>
+<span class="text-primary bg-surface-container-high px-1 rounded">Email [REDACTED]</span>
+</div>
+<div class="flex justify-between items-center pb-2 border-b border-outline-variant/50">
+<span class="text-outline-variant">Row 112</span>
+<span class="text-primary bg-surface-container-high px-1 rounded">Phone [REDACTED]</span>
+</div>
+</div>
+</section>
+</div>
+<!-- Dark Mode Observability Console -->
+<div class="col-span-1 lg:col-span-2 bg-inverse-surface rounded-xl shadow-lg flex flex-col border border-outline-variant/20 relative overflow-hidden">
+<!-- Glassy header -->
+<div class="bg-primary/20 backdrop-blur-md p-3 border-b border-outline-variant/10 flex justify-between items-center z-10">
+<h3 class="text-on-tertiary text-headline-sm font-headline-sm flex items-center gap-2">
+<span class="material-symbols-outlined text-tertiary-fixed-dim" data-icon="terminal">terminal</span> Chain of Thought Execution
+                        </h3>
+<span class="text-tertiary-fixed-dim text-code-sm font-code-sm flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim animate-pulse"></span> Streaming Logs
+                        </span>
+</div>
+<div class="flex-1 p-4 log-container overflow-y-auto text-code-md font-code-md text-primary-fixed-dim space-y-3 relative z-10">
+<!-- Step 1 -->
+<div class="flex items-start gap-4">
+<div class="flex flex-col items-center mt-1">
+<div class="w-4 h-4 rounded-full border-2 border-tertiary-fixed-dim bg-inverse-surface z-10"></div>
+<div class="w-px h-full bg-outline-variant/30 absolute mt-4 -ml-[7px]"></div>
+</div>
+<div>
+<span class="text-on-tertiary font-semibold block mb-1">Intent Parsing</span>
+<span class="text-outline-variant">&gt; Parsed goal: "Forecast Sales for Q4 based on historicals and new policy."</span>
+</div>
+</div>
+<!-- Step 2 -->
+<div class="flex items-start gap-4 relative">
+<div class="flex flex-col items-center mt-1">
+<div class="w-4 h-4 rounded-full border-2 border-tertiary-fixed-dim bg-inverse-surface z-10"></div>
+<div class="w-px h-full bg-outline-variant/30 absolute mt-4 -ml-[7px]"></div>
+</div>
+<div>
+<span class="text-on-tertiary font-semibold block mb-1">RAG Retrieval</span>
+<span class="text-outline-variant">&gt; Querying Vector DB for 'Q4 Sales', 'Policy 2024'</span><br/>
+<span class="text-tertiary-fixed-dim">&gt; Found 2 highly relevant documents. Injecting context...</span>
+</div>
+</div>
+<!-- Step 3 -->
+<div class="flex items-start gap-4 relative">
+<div class="flex flex-col items-center mt-1">
+<div class="w-4 h-4 rounded-full border-2 border-tertiary-fixed-dim bg-inverse-surface z-10"></div>
+<div class="w-px h-full bg-outline-variant/30 absolute mt-4 -ml-[7px]"></div>
+</div>
+<div class="bg-primary/30 border border-outline-variant/20 p-3 rounded-DEFAULT w-full">
+<span class="text-on-tertiary font-semibold block mb-2">Model Reasoning (LLM)</span>
+<p class="text-outline-variant mb-2">1. Analyze Q3 trajectory from spreadsheet data (rows 2-400).</p>
+<p class="text-outline-variant mb-2">2. Apply 5% seasonal boost based on historical Q4 trends found in Sales_Report_2023.pdf.</p>
+<p class="text-outline-variant">3. Adjust projection down by 2% in Region B due to new compliance costs detailed in Regional_Policy_v2.docx.</p>
+</div>
+</div>
+<!-- Step 4 -->
+<div class="flex items-start gap-4 relative">
+<div class="flex flex-col items-center mt-1">
+<div class="w-4 h-4 rounded-full bg-tertiary-fixed-dim z-10 shadow-[0_0_8px_rgba(78,222,163,0.5)]"></div>
+</div>
+<div>
+<span class="text-on-tertiary font-semibold block mb-1">Action: Update Sheet</span>
+<span class="text-outline-variant">&gt; Writing projected values to columns F through H.</span><br/>
+<span class="text-tertiary-fixed-dim font-bold mt-1 block">&gt; Task Completed Successfully.</span>
+</div>
+</div>
+</div>
+<!-- Decorative subtle gradient at bottom to indicate depth -->
+<div class="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-inverse-surface to-transparent pointer-events-none z-20"></div>
+</div>
+</div>
+<!-- Global Action Bar -->
+<div class="mt-4 pt-4 border-t border-outline-variant flex justify-end">
+<button class="bg-error text-on-error px-6 py-3 rounded-lg text-headline-sm font-headline-sm font-semibold hover:bg-error-container hover:text-on-error-container transition-colors shadow-md flex items-center gap-2">
+<span class="material-symbols-outlined" data-icon="undo">undo</span>
+                    Undo AI Actions
+                </button>
+</div>
+</main>
+</div>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden bg-inverse-surface text-on-tertiary fixed bottom-0 left-0 w-full z-50 flex justify-center gap-8 px-8 py-2 rounded-t-xl backdrop-blur-md bg-opacity-80 shadow-lg">
+<a class="text-outline-variant flex items-center gap-2 hover:text-tertiary-fixed transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="psychology">psychology</span>
+<span class="text-code-sm font-code-sm hidden sm:block">Traceability</span>
+</a>
+<a class="text-tertiary-fixed font-bold flex items-center gap-2 scale-98" href="#">
+<span class="material-symbols-outlined" data-icon="list_alt">list_alt</span>
+<span class="text-code-sm font-code-sm hidden sm:block">Logs</span>
+</a>
+<a class="text-outline-variant flex items-center gap-2 hover:text-tertiary-fixed transition-colors" href="#">
+<span class="material-symbols-outlined" data-icon="settings_backup_restore">settings_backup_restore</span>
+<span class="text-code-sm font-code-sm hidden sm:block">Undo AI</span>
+</a>
+</nav>
+</body></html>

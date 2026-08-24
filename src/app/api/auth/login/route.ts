@@ -11,7 +11,7 @@ import {
   generateOTP,
   createCSRFToken,
 } from '@/lib/auth';
-import { SESSION_COOKIE_NAME, CSRF_COOKIE_NAME, getClientIP, getUserAgent } from '@/lib/auth';
+import { SESSION_COOKIE_NAME, CSRF_COOKIE_NAME, getClientIP, getUserAgent, IS_PRODUCTION } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -137,10 +137,10 @@ export async function POST(request: NextRequest) {
       suspiciousActivity: suspicious,
     });
 
-    // Set HttpOnly, Secure session cookie
+    // Set HttpOnly session cookie (secure only in production/HTTPS)
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
-      secure: true,
+      secure: IS_PRODUCTION,
       sameSite: 'lax',
       path: '/',
       maxAge: 30 * 60, // 30 minutes
@@ -149,7 +149,7 @@ export async function POST(request: NextRequest) {
     // Set CSRF cookie
     response.cookies.set(CSRF_COOKIE_NAME, newCsrfToken, {
       httpOnly: true,
-      secure: true,
+      secure: IS_PRODUCTION,
       sameSite: 'lax',
       path: '/',
       maxAge: 24 * 60 * 60,

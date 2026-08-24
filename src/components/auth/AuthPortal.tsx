@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles,
@@ -476,6 +476,14 @@ function EmailVerification() {
   const { verifyEmail, loginError, pendingEmail, pendingOtp } = useAuthStore();
   const inputRefs = Array(6).fill(null).map(() => ({ current: null as HTMLInputElement | null }));
 
+  // Auto-fill OTP in demo mode
+  useEffect(() => {
+    if (pendingOtp && pendingOtp.length === 6) {
+      const digits = pendingOtp.split('');
+      setOtp(digits);
+    }
+  }, [pendingOtp]);
+
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;
     const newOtp = [...otp];
@@ -585,6 +593,14 @@ function MFAVerification() {
   const [isVerifying, setIsVerifying] = useState(false);
   const { verifyMFA, loginError, pendingEmail, pendingMfaCode } = useAuthStore();
   const inputRefs = Array(6).fill(null).map(() => ({ current: null as HTMLInputElement | null }));
+
+  // Auto-fill MFA code in demo mode
+  useEffect(() => {
+    if (pendingMfaCode && pendingMfaCode.length === 6) {
+      const digits = pendingMfaCode.split('');
+      setCode(digits);
+    }
+  }, [pendingMfaCode]);
 
   const handleChange = (index: number, value: string) => {
     if (!/^\d*$/.test(value)) return;

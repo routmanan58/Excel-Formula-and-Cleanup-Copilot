@@ -350,6 +350,10 @@ export function validateEmail(email: string): boolean {
 export const SESSION_COOKIE_NAME = 'excel_copilot_session';
 export const CSRF_COOKIE_NAME = 'excel_copilot_csrf';
 
+// In development (HTTP), secure cookies are rejected by browsers.
+// Only set secure flag in production (HTTPS).
+export const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
 export function getSessionTokenFromRequest(request: Request): string | null {
   const cookieHeader = request.headers.get('cookie');
   if (!cookieHeader) return null;

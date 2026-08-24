@@ -8,9 +8,22 @@ import {
   Sparkles,
   Copy,
   Check,
-  MessageSquare,
   Trash2,
+  FileSpreadsheet,
+  FunctionSquare,
+  Paintbrush,
+  Search,
+  CalendarDays,
+  Type,
+  BarChart3,
+  Filter,
+  SortAsc,
+  Zap,
+  HelpCircle,
   ChevronDown,
+  ChevronRight,
+  MessageSquare,
+  X,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -133,17 +146,58 @@ function MessageBubble({ message }: { message: { role: string; content: string; 
   );
 }
 
-const QUICK_PROMPTS = [
-  'Summarize my data',
-  'Find duplicates',
-  'Detect anomalies',
-  'Generate a VLOOKUP',
-  'Clean the data',
+// Categorized quick actions for when data IS loaded
+const DATA_QUICK_ACTIONS = [
+  {
+    category: 'Analyze',
+    icon: BarChart3,
+    actions: ['Summarize my data', 'Detect anomalies', 'Find duplicates'],
+  },
+  {
+    category: 'Formulas',
+    icon: FunctionSquare,
+    actions: ['Generate a VLOOKUP', 'Create SUMIF formula', 'Write IF condition'],
+  },
+  {
+    category: 'Cleanup',
+    icon: Paintbrush,
+    actions: ['Clean the data', 'Fix date formats', 'Standardize text'],
+  },
+  {
+    category: 'Transform',
+    icon: Type,
+    actions: ['Extract text from column', 'Split text into columns', 'Remove special characters'],
+  },
+];
+
+// Helpful suggestions when NO data is loaded
+const NO_DATA_SUGGESTIONS = [
+  {
+    icon: FileSpreadsheet,
+    title: 'Upload a File',
+    description: 'Drag & drop or click to upload .xlsx, .xls, or .csv files',
+  },
+  {
+    icon: FunctionSquare,
+    title: 'Get Formula Help',
+    description: 'Ask me about VLOOKUP, XLOOKUP, IF, SUMIF, and more',
+  },
+  {
+    icon: Paintbrush,
+    title: 'Clean Your Data',
+    description: 'Trim whitespace, fix cases, handle missing values',
+  },
+  {
+    icon: Search,
+    title: 'Find Issues',
+    description: 'Detect duplicates, anomalies, and data quality problems',
+  },
 ];
 
 export function ChatPanel() {
   const [input, setInput] = useState('');
   const [showQuick, setShowQuick] = useState(true);
+  const [expandedCategory, setExpandedCategory] = useState<string | null>('Analyze');
   const scrollRef = useRef<HTMLDivElement>(null);
   const {
     messages,
@@ -153,7 +207,10 @@ export function ChatPanel() {
     stats,
     headers,
     processedData,
+    clearMessages,
   } = useExcelCopilotStore();
+
+  const hasData = processedData !== null && processedData.length > 0;
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -176,9 +233,13 @@ export function ChatPanel() {
         body: JSON.stringify({ message: text, stats, headers }),
       });
       const data = await res.json();
-      addMessage('assistant', data.response);
+      if (data.error) {
+        addMessage('system', `Error: ${data.error}`);
+      } else {
+        addMessage('assistant', data.response);
+      }
     } catch {
-      addMessage('system', 'Failed to get a response. Please try again.');
+      addMessage('system', 'Failed to get a response. Please check your connection and try again.');
     } finally {
       setTyping(false);
     }
@@ -191,14 +252,134 @@ export function ChatPanel() {
     }
   };
 
+  const handleClearChat = () => {
+    clearMessages();
+    setShowQuick(true);
+  };
+
+  const toggleCategory = (cat: string) => {
+    setExpandedCategory(expandedCategory === cat ? null : cat);
+  };
+
   return (
     <div className="flex flex-col h-full">
-      {/* Chat Messages */}
+      {/* Chat Messages Area */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto scrollbar-thin p-4 space-y-4">
+        {messages.length === 0 && !hasData && (
+          /* Welcome state — no data, no messages */
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="flex flex-col items-center justify-center h-full text-center px-2"
+          >
+            <div className="w-14 h-14 rounded-2xl bg-[oklch(0.75_0.18_195/0.1)] flex items-center justify-center mb-4 cyan-glow">
+              <Bot className="w-7 h-7 text-[oklch(0.75_0.18_195)]" />
+            </div>
+            <h2 className="text-base font-bold text-white mb-1">Excel Copilot</h2>
+            <p className="text-xs text-[oklch(0.55_0.01_250)] mb-6 max-w-[220px] leading-relaxed">
+              Your AI-powered assistant for formulas, cleanup, and data analysis
+            </p>
+
+            <div className="w-full space-y-2">
+              {NO_DATA_SUGGESTIONS.map((item, i) => (
+                <motion.div
+                  key={item.title}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.1 + i * 0.08 }}
+                  className="flex items-start gap-3 p-3 rounded-xl bg-[oklch(0.75_0.18_195/0.03)] border border-[oklch(0.25_0.03_250)] hover:border-[oklch(0.75_0.18_195/0.15)] transition-all text-left"
+                >
+                  <div className="w-8 h-8 rounded-lg bg-[oklch(0.75_0.18_195/0.1)] flex items-center justify-center shrink-0 mt-0.5">
+                    <item.icon className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-white mb-0.5">{item.title}</p>
+                    <p className="text-[10px] text-[oklch(0.55_0.01_250)] leading-relaxed">{item.description}</p>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex items-center gap-2 text-[10px] text-[oklch(0.40_0.01_250)]">
+              <Zap className="w-3 h-3" />
+              <span>Upload a spreadsheet to unlock full analysis</span>
+            </div>
+          </motion.div>
+        )}
+
+        {messages.length === 0 && hasData && (
+          /* Data loaded, show quick actions */
+          <motion.div
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="flex flex-col h-full"
+          >
+            <div className="flex items-center gap-2 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-[oklch(0.75_0.18_195/0.15)] flex items-center justify-center cyan-glow">
+                <Sparkles className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-white leading-none">What can I help with?</h2>
+                <p className="text-[10px] text-[oklch(0.50_0.01_250)] mt-0.5">
+                  {processedData.length} rows, {headers.length} columns loaded
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 flex-1 overflow-y-auto scrollbar-thin">
+              {DATA_QUICK_ACTIONS.map((cat, catIdx) => (
+                <div key={cat.category}>
+                  <button
+                    onClick={() => toggleCategory(cat.category)}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-[oklch(0.75_0.18_195/0.05)] transition-all text-left group"
+                  >
+                    <cat.icon className="w-3.5 h-3.5 text-[oklch(0.60_0.08_195)] group-hover:text-[oklch(0.75_0.18_195)] transition-colors" />
+                    <span className="text-xs font-medium text-[oklch(0.70_0.01_250)] group-hover:text-white transition-colors flex-1">
+                      {cat.category}
+                    </span>
+                    {expandedCategory === cat.category ? (
+                      <ChevronDown className="w-3 h-3 text-[oklch(0.45_0.01_250)]" />
+                    ) : (
+                      <ChevronRight className="w-3 h-3 text-[oklch(0.45_0.01_250)]" />
+                    )}
+                  </button>
+                  <AnimatePresence>
+                    {expandedCategory === cat.category && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pl-8 pr-2 pb-2 space-y-1">
+                          {cat.actions.map((action) => (
+                            <button
+                              key={action}
+                              onClick={() => sendMessage(action)}
+                              className="w-full text-left px-3 py-1.5 text-[11px] rounded-lg text-[oklch(0.65_0.02_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.75_0.18_195/0.06)] transition-all"
+                            >
+                              {action}
+                            </button>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Render messages */}
         {messages.map((msg) => (
           <MessageBubble key={msg.id} message={msg} />
         ))}
 
+        {/* Typing indicator */}
         <AnimatePresence>
           {isTyping && (
             <motion.div
@@ -222,9 +403,9 @@ export function ChatPanel() {
         </AnimatePresence>
       </div>
 
-      {/* Quick Prompts */}
+      {/* Quick Prompts Bar (shows after first data load and messages exist) */}
       <AnimatePresence>
-        {showQuick && processedData && (
+        {showQuick && hasData && messages.length > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -236,7 +417,7 @@ export function ChatPanel() {
               <span className="text-[10px] font-medium text-[oklch(0.55_0.10_195)] uppercase tracking-wider">Quick Actions</span>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {QUICK_PROMPTS.map((prompt) => (
+              {['Summarize my data', 'Find duplicates', 'Detect anomalies', 'Generate a VLOOKUP', 'Clean the data'].map((prompt) => (
                 <button
                   key={prompt}
                   onClick={() => sendMessage(prompt)}
@@ -252,12 +433,24 @@ export function ChatPanel() {
 
       {/* Input Area */}
       <div className="p-3 border-t border-[oklch(0.25_0.03_250)]">
+        {/* Clear chat button when messages exist */}
+        {messages.length > 0 && (
+          <div className="flex justify-end mb-1.5">
+            <button
+              onClick={handleClearChat}
+              className="flex items-center gap-1 text-[10px] text-[oklch(0.40_0.01_250)] hover:text-[oklch(0.65_0.08_195)] transition-colors"
+            >
+              <Trash2 className="w-3 h-3" />
+              Clear chat
+            </button>
+          </div>
+        )}
         <div className="relative flex items-end gap-2 rounded-xl glass-panel p-1.5 transition-all focus-within:cyan-border-glow">
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about formulas, cleanup, or analysis..."
+            placeholder={hasData ? 'Ask about formulas, cleanup, or analysis...' : 'Ask me anything about Excel...'}
             rows={1}
             className="flex-1 bg-transparent text-sm text-white placeholder-[oklch(0.45_0.01_250)] resize-none outline-none px-3 py-2.5 max-h-32 min-h-[36px] scrollbar-thin"
             onInput={(e) => {
@@ -275,7 +468,7 @@ export function ChatPanel() {
           </button>
         </div>
         <p className="text-[10px] text-[oklch(0.40_0.01_250)] mt-1.5 text-center">
-          AI-powered formula generation and data analysis
+          {hasData ? 'AI-powered formula generation and data analysis' : 'Type a question or upload a file to get started'}
         </p>
       </div>
     </div>

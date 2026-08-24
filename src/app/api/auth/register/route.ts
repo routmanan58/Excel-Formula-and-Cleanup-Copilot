@@ -8,7 +8,7 @@ import {
   generateOTP,
   createCSRFToken,
 } from '@/lib/auth';
-import { CSRF_COOKIE_NAME } from '@/lib/auth';
+import { CSRF_COOKIE_NAME, IS_PRODUCTION } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -88,10 +88,10 @@ export async function POST(request: NextRequest) {
       otp,
     });
 
-    // Set CSRF cookie
+    // Set CSRF cookie (secure only in production/HTTPS)
     response.cookies.set(CSRF_COOKIE_NAME, newCsrfToken, {
       httpOnly: true,
-      secure: true,
+      secure: IS_PRODUCTION,
       sameSite: 'lax',
       path: '/',
       maxAge: 24 * 60 * 60,

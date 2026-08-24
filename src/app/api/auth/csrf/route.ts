@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createCSRFToken, CSRF_COOKIE_NAME } from '@/lib/auth';
+import { createCSRFToken, CSRF_COOKIE_NAME, IS_PRODUCTION } from '@/lib/auth';
 
 export async function GET() {
   try {
@@ -9,7 +9,7 @@ export async function GET() {
 
     response.cookies.set(CSRF_COOKIE_NAME, token, {
       httpOnly: true,
-      secure: true,
+      secure: IS_PRODUCTION,
       sameSite: 'lax',
       path: '/',
       maxAge: 24 * 60 * 60,

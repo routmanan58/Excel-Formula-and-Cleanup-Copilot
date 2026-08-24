@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { createSession, getClientIP, getUserAgent, createCSRFToken, checkForSuspiciousActivity, logSuspiciousActivity, recordLoginAttempt } from '@/lib/auth';
-import { SESSION_COOKIE_NAME, CSRF_COOKIE_NAME } from '@/lib/auth';
+import { SESSION_COOKIE_NAME, CSRF_COOKIE_NAME, IS_PRODUCTION } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
   try {
@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
 
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
-      secure: true,
+      secure: IS_PRODUCTION,
       sameSite: 'lax',
       path: '/',
       maxAge: 30 * 60,
@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
 
     response.cookies.set(CSRF_COOKIE_NAME, newCsrfToken, {
       httpOnly: true,
-      secure: true,
+      secure: IS_PRODUCTION,
       sameSite: 'lax',
       path: '/',
       maxAge: 24 * 60 * 60,
