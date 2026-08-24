@@ -1,25 +1,25 @@
-# Excel Copilot - Work Log
+# Work Log
 
 ---
 Task ID: 1
 Agent: Main Agent
-Task: Build full Excel Formula & Cleanup Copilot web application
+Task: Add Login/Register portals with comprehensive security to Excel Copilot
 
 Work Log:
-- Read and analyzed project requirements from uploaded file (875 lines of conversation/spec)
-- Initialized fullstack dev environment
-- Installed xlsx library for spreadsheet parsing
-- Created Cinematic Arctic theme (obsidian dark, icy cyan accents, frosted glassmorphism) in globals.css
-- Updated layout.tsx with dark mode and metadata
-- Created Zustand store (src/lib/store.ts) for state management
-- Built 4 API routes: process-file, copilot-chat, apply-cleanup, export-file
-- Built 5 UI components: FileUploadZone, DataGrid, ChatPanel, ToolsPanel, StatsPanel
-- Created main page with resizable split-screen layout
-- Fixed react-resizable-panels v4 breaking API change in shadcn/ui component
-- Verified with Agent Browser: dark theme, header, upload zone, sidebar tabs all render correctly
+- Explored existing project structure (Next.js 16, Prisma, Zustand, Cinematic Arctic theme)
+- Updated Prisma schema with User, Session, LoginAttempt, SuspiciousActivity, CSRFToken models
+- Installed bcryptjs for secure password hashing
+- Created /src/lib/auth.ts with: password validation (8+ chars, mixed case, numbers, symbols, common password check, sequential/repeated char check), bcrypt hashing, session management (30-min expiry, sliding window, max 3 concurrent), rate limiting (5 attempts / 15-min lockout), suspicious activity detection, CSRF token management, input sanitization
+- Built 6 API routes: /api/auth/register, /api/auth/login, /api/auth/logout, /api/auth/session, /api/auth/verify-email, /api/auth/verify-mfa, /api/auth/csrf
+- Created /src/lib/auth-store.ts (Zustand) for auth state management
+- Built AuthPortal component with: LoginForm, RegisterForm, EmailVerification, MFAVerification, InactivityModal, SuspiciousActivityBanner, SessionBar
+- Updated page.tsx to gate Excel Copilot behind authentication
+- Fixed copilot chat bug (was working correctly - needed file upload first)
+- Fixed multiple client-side errors (require() in client code, missing store destructuring, regex in JSX template literal)
+- Fixed CSRF token refresh logic (tokens are one-time use, always fetch fresh)
+- Verified via Agent Browser: registration flow, email OTP verification, login, logout, rate limiting/lockout, chat copilot
 
 Stage Summary:
-- Fully functional Excel Copilot web application built with Next.js 16 + TypeScript
-- Features: file upload, data grid, AI chat copilot, cleanup tools, statistics, export
-- Cinematic Arctic design theme with glassmorphism and cyan accents
-- All API routes working for file processing, AI chat, cleanup operations, and file export
+- Complete auth system with registration (password policy, OTP email verification), login (rate limiting, account lockout, generic errors), MFA support, session management (HttpOnly cookies, 30-min timeout, concurrent session limits), CSRF protection, suspicious activity detection
+- Excel Copilot gated behind authentication
+- All flows tested and verified working

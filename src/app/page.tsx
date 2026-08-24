@@ -9,10 +9,13 @@ import { DataGrid } from '@/components/excel-copilot/DataGrid';
 import { ChatPanel } from '@/components/excel-copilot/ChatPanel';
 import { ToolsPanel } from '@/components/excel-copilot/ToolsPanel';
 import { StatsPanel } from '@/components/excel-copilot/StatsPanel';
+import { AuthProvider } from '@/components/auth/AuthProvider';
+import { AuthPortal, SessionBar } from '@/components/auth/AuthPortal';
+import { useAuthStore } from '@/lib/auth-store';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TabType } from './types';
 
-export default function ExcelCopilotPage() {
+function ExcelCopilotApp() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState<TabType>('chat');
   const { processedData, rawData, cleanupHistory, setRawData, setProcessedData, addMessage, setStats, headers, fileName, isProcessing } = useExcelCopilotStore();
@@ -84,6 +87,7 @@ export default function ExcelCopilotPage() {
             </>
           )}
           <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-[oklch(0.80_0.18_85)] pulse-cyan' : 'bg-[oklch(0.65_0.15_160)]'}`} />
+          <SessionBar />
         </div>
       </header>
 
@@ -193,5 +197,15 @@ export default function ExcelCopilotPage() {
         </ResizablePanelGroup>
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  const { isAuthenticated } = useAuthStore();
+
+  return (
+    <AuthProvider>
+      {isAuthenticated ? <ExcelCopilotApp /> : <AuthPortal />}
+    </AuthProvider>
   );
 }
