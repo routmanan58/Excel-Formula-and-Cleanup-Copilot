@@ -1,0 +1,1128 @@
+     1→<!-- Agentic Workspace -->
+     2→<!DOCTYPE html>
+     3→
+     4→<html lang="en"><head>
+     5→<meta charset="utf-8"/>
+     6→<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+     7→<title>Excel Copilot Next</title>
+     8→<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+     9→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    10→<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+    11→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+    12→<script id="tailwind-config">
+    13→        tailwind.config = {
+    14→          darkMode: "class",
+    15→          theme: {
+    16→            extend: {
+    17→              "colors": {
+    18→                      "tertiary": "#000000",
+    19→                      "surface-container-high": "#e6e8ea",
+    20→                      "on-secondary": "#ffffff",
+    21→                      "on-tertiary-container": "#009668",
+    22→                      "on-background": "#191c1e",
+    23→                      "surface-dim": "#d8dadc",
+    24→                      "primary-fixed-dim": "#bec6e0",
+    25→                      "inverse-on-surface": "#eff1f3",
+    26→                      "on-primary": "#ffffff",
+    27→                      "background": "#f7f9fb",
+    28→                      "on-secondary-fixed-variant": "#2f2ebe",
+    29→                      "error": "#ba1a1a",
+    30→                      "on-primary-fixed": "#131b2e",
+    31→                      "on-surface-variant": "#45464d",
+    32→                      "surface-container-low": "#f2f4f6",
+    33→                      "surface-container-lowest": "#ffffff",
+    34→                      "on-primary-fixed-variant": "#3f465c",
+    35→                      "primary-container": "#131b2e",
+    36→                      "surface-container": "#eceef0",
+    37→                      "primary": "#000000",
+    38→                      "surface-variant": "#e0e3e5",
+    39→                      "outline": "#76777d",
+    40→                      "on-tertiary-fixed-variant": "#005236",
+    41→                      "secondary": "#4648d4",
+    42→                      "on-tertiary-fixed": "#002113",
+    43→                      "secondary-fixed": "#e1e0ff",
+    44→                      "secondary-fixed-dim": "#c0c1ff",
+    45→                      "outline-variant": "#c6c6cd",
+    46→                      "on-error": "#ffffff",
+    47→                      "inverse-surface": "#2d3133",
+    48→                      "on-tertiary": "#ffffff",
+    49→                      "secondary-container": "#6063ee",
+    50→                      "on-secondary-fixed": "#07006c",
+    51→                      "tertiary-container": "#002113",
+    52→                      "surface-bright": "#f7f9fb",
+    53→                      "on-secondary-container": "#fffbff",
+    54→                      "on-surface": "#191c1e",
+    55→                      "tertiary-fixed": "#6ffbbe",
+    56→                      "surface": "#f7f9fb",
+    57→                      "on-error-container": "#93000a",
+    58→                      "tertiary-fixed-dim": "#4edea3",
+    59→                      "on-primary-container": "#7c839b",
+    60→                      "error-container": "#ffdad6",
+    61→                      "primary-fixed": "#dae2fd",
+    62→                      "surface-container-highest": "#e0e3e5",
+    63→                      "inverse-primary": "#bec6e0",
+    64→                      "surface-tint": "#565e74"
+    65→              },
+    66→              "borderRadius": {
+    67→                      "DEFAULT": "0.125rem",
+    68→                      "lg": "0.25rem",
+    69→                      "xl": "0.5rem",
+    70→                      "full": "0.75rem"
+    71→              },
+    72→              "spacing": {
+    73→                      "cell-padding-y": "4px",
+    74→                      "sidebar-width": "280px",
+    75→                      "unit": "4px",
+    76→                      "container-margin": "24px",
+    77→                      "gutter": "16px",
+    78→                      "cell-padding-x": "8px"
+    79→              },
+    80→              "fontFamily": {
+    81→                      "code-md": [
+    82→                              "JetBrains Mono"
+    83→                      ],
+    84→                      "code-sm": [
+    85→                              "JetBrains Mono"
+    86→                      ],
+    87→                      "display-lg": [
+    88→                              "Inter"
+    89→                      ],
+    90→                      "headline-md": [
+    91→                              "Inter"
+    92→                      ],
+    93→                      "label-caps": [
+    94→                              "Inter"
+    95→                      ],
+    96→                      "body-sm": [
+    97→                              "Inter"
+    98→                      ],
+    99→                      "headline-sm": [
+   100→                              "Inter"
+   101→                      ],
+   102→                      "body-md": [
+   103→                              "Inter"
+   104→                      ]
+   105→              },
+   106→              "fontSize": {
+   107→                      "code-md": [
+   108→                              "13px",
+   109→                              {
+   110→                                      "lineHeight": "20px",
+   111→                                      "fontWeight": "500"
+   112→                              }
+   113→                      ],
+   114→                      "code-sm": [
+   115→                              "11px",
+   116→                              {
+   117→                                      "lineHeight": "16px",
+   118→                                      "fontWeight": "400"
+   119→                              }
+   120→                      ],
+   121→                      "display-lg": [
+   122→                              "32px",
+   123→                              {
+   124→                                      "lineHeight": "40px",
+   125→                                      "letterSpacing": "-0.02em",
+   126→                                      "fontWeight": "700"
+   127→                              }
+   128→                      ],
+   129→                      "headline-md": [
+   130→                              "24px",
+   131→                              {
+   132→                                      "lineHeight": "32px",
+   133→                                      "letterSpacing": "-0.01em",
+   134→                                      "fontWeight": "600"
+   135→                              }
+   136→                      ],
+   137→                      "label-caps": [
+   138→                              "11px",
+   139→                              {
+   140→                                      "lineHeight": "16px",
+   141→                                      "letterSpacing": "0.05em",
+   142→                                      "fontWeight": "700"
+   143→                              }
+   144→                      ],
+   145→                      "body-sm": [
+   146→                              "12px",
+   147→                              {
+   148→                                      "lineHeight": "16px",
+   149→                                      "fontWeight": "400"
+   150→                              }
+   151→                      ],
+   152→                      "headline-sm": [
+   153→                              "18px",
+   154→                              {
+   155→                                      "lineHeight": "24px",
+   156→                                      "fontWeight": "600"
+   157→                              }
+   158→                      ],
+   159→                      "body-md": [
+   160→                              "14px",
+   161→                              {
+   162→                                      "lineHeight": "20px",
+   163→                                      "fontWeight": "400"
+   164→                              }
+   165→                      ]
+   166→              }
+   167→      },
+   168→          },
+   169→        }
+   170→      </script>
+   171→<style>
+   172→        .ai_gradient {
+   173→            background: linear-gradient(135deg, #4648d4 0%, #6063ee 100%);
+   174→        }
+   175→        .ai-pulse {
+   176→            animation: pulse-border 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   177→        }
+   178→        @keyframes pulse-border {
+   179→            0%, 100% {
+   180→                border-color: rgba(70, 72, 212, 0.2);
+   181→            }
+   182→            50% {
+   183→                border-color: rgba(70, 72, 212, 1);
+   184→            }
+   185→        }
+   186→        .glass-panel {
+   187→            background: rgba(255, 255, 255, 0.8);
+   188→            backdrop-filter: blur(12px);
+   189→            -webkit-backdrop-filter: blur(12px);
+   190→        }
+   191→        /* Custom scrollbar for grid */
+   192→        ::-webkit-scrollbar {
+   193→            width: 8px;
+   194→            height: 8px;
+   195→        }
+   196→        ::-webkit-scrollbar-track {
+   197→            background: #f7f9fb;
+   198→        }
+   199→        ::-webkit-scrollbar-thumb {
+   200→            background: #c6c6cd;
+   201→            border-radius: 4px;
+   202→        }
+   203→        ::-webkit-scrollbar-thumb:hover {
+   204→            background: #76777d;
+   205→        }
+   206→    </style>
+   207→</head>
+   208→<body class="bg-background text-on-surface h-screen w-screen overflow-hidden flex flex-col font-body-md text-body-md">
+   209→<!-- TopNavBar -->
+   210→<header class="flex justify-between items-center w-full px-container-margin py-cell-padding-y max-w-full bg-surface-container-lowest border-b border-outline-variant z-10 docked full-width top-0">
+   211→<div class="flex items-center gap-6">
+   212→<div class="text-headline-md font-headline-md font-bold text-tertiary">Excel Copilot Next</div>
+   213→<nav class="hidden md:flex gap-4">
+   214→<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">File</a>
+   215→<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Edit</a>
+   216→<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Insert</a>
+   217→<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Data</a>
+   218→<a class="text-on-surface-variant hover:bg-surface-container-low transition-colors px-2 py-1 rounded text-label-caps font-label-caps" href="#">Review</a>
+   219→</nav>
+   220→</div>
+   221→<div class="flex-1 max-w-xl mx-8">
+   222→<div class="relative flex items-center w-full h-8 rounded bg-surface-container-low border border-outline-variant px-3 shadow-inner">
+   223→<span class="material-symbols-outlined text-outline text-sm mr-2" style="font-variation-settings: 'FILL' 0;">function</span>
+   224→<input class="w-full bg-transparent border-none focus:ring-0 p-0 text-code-md font-code-md text-on-surface" type="text" value='=COPILOT("Extract company name", B12)'/>
+   225→<span class="absolute right-3 text-outline-variant text-code-sm font-code-sm italic pointer-events-none">Extract company name from B12</span>
+   226→</div>
+   227→</div>
+   228→<div class="flex items-center gap-4">
+   229→<button class="bg-primary text-on-primary px-4 py-1.5 rounded text-label-caps font-label-caps font-bold hover:opacity-90 transition-opacity">Share</button>
+   230→<div class="flex gap-2 text-on-surface-variant">
+   231→<button class="hover:bg-surface-container-low p-1 rounded transition-colors"><span class="material-symbols-outlined" data-icon="account_circle">account_circle</span></button>
+   232→<button class="hover:bg-surface-container-low p-1 rounded transition-colors"><span class="material-symbols-outlined" data-icon="settings">settings</span></button>
+   233→<button class="hover:bg-surface-container-low p-1 rounded transition-colors"><span class="material-symbols-outlined" data-icon="help">help</span></button>
+   234→</div>
+   235→</div>
+   236→</header>
+   237→<div class="flex flex-1 overflow-hidden relative">
+   238→<!-- SideNavBar -->
+   239→<aside class="flex flex-col h-full w-sidebar-width bg-surface-container-low border-r border-outline-variant shadow-sm z-20 flex-shrink-0 pt-4 pb-4 px-3 gap-6 overflow-y-auto">
+   240→<div class="flex items-center gap-3 px-2">
+   241→<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container font-bold text-headline-sm">C</div>
+   242→<div>
+   243→<h2 class="text-headline-sm font-headline-sm text-secondary font-bold">AI Workspace</h2>
+   244→<p class="text-body-sm font-body-sm text-on-surface-variant">Agentic Workflow Active</p>
+   245→</div>
+   246→</div>
+   247→<nav class="flex flex-col gap-1">
+   248→<a class="flex items-center gap-3 px-3 py-2 bg-secondary-container text-on-secondary-container rounded-lg font-semibold text-body-sm font-body-sm scale-95 transition-transform" href="#">
+   249→<span class="material-symbols-outlined" data-icon="assignment_turned_in">assignment_turned_in</span> Planner
+   250→                </a>
+   251→<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+   252→<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span> Agents
+   253→                </a>
+   254→<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+   255→<span class="material-symbols-outlined" data-icon="database">database</span> Memory
+   256→                </a>
+   257→<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+   258→<span class="material-symbols-outlined" data-icon="history">history</span> Logs
+   259→                </a>
+   260→</nav>
+   261→<button class="w-full py-2 bg-primary text-on-primary rounded text-label-caps font-label-caps font-bold mt-4 hover:opacity-90 transition-opacity">New Analysis Plan</button>
+   262→<!-- Active Plan Section -->
+   263→<div class="mt-4 flex-1">
+   264→<h3 class="text-label-caps font-label-caps text-secondary mb-3 px-2">ACTIVE PLAN</h3>
+   265→<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-4 shadow-sm relative overflow-hidden">
+   266→<div class="absolute top-0 left-0 w-1 h-full ai_gradient"></div>
+   267→<h4 class="font-bold text-body-md mb-1">Reconcile Q3 Expenses</h4>
+   268→<p class="text-body-sm text-on-surface-variant mb-4">Step 2 of 4</p>
+   269→<ul class="space-y-3 relative pl-4 border-l border-surface-variant ml-2">
+   270→<li class="relative text-body-sm text-outline">
+   271→<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-surface-container-high border-2 border-surface-container-lowest"></span>
+   272→<span class="line-through">1. Ingest Bank Statements</span>
+   273→</li>
+   274→<li class="relative text-body-sm font-semibold text-secondary">
+   275→<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-secondary border-2 border-surface-container-lowest shadow-[0_0_8px_rgba(70,72,212,0.6)]"></span>
+   276→                            2. Standardizing Transaction Dates
+   277→                            <div class="mt-2 text-code-sm bg-surface-container-low p-2 rounded border border-outline-variant break-all">Converting 'MM-DD-YY' to 'YYYY-MM-DD'</div>
+   278→</li>
+   279→<li class="relative text-body-sm text-on-surface-variant">
+   280→<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-surface-container-lowest border-2 border-surface-variant"></span>
+   281→                            3. Match Ledger Entries
+   282→                        </li>
+   283→<li class="relative text-body-sm text-on-surface-variant">
+   284→<span class="absolute -left-[21px] top-0.5 w-3 h-3 rounded-full bg-surface-container-lowest border-2 border-surface-variant"></span>
+   285→                            4. Flag Discrepancies
+   286→                        </li>
+   287→</ul>
+   288→</div>
+   289→</div>
+   290→</aside>
+   291→<!-- Main Workspace Canvas (Grid) -->
+   292→<main class="flex-1 bg-surface-container-lowest overflow-auto relative">
+   293→<!-- Grid Structure (Simulated) -->
+   294→<div class="w-[2000px] h-[1500px] bg-white text-code-sm font-code-sm relative">
+   295→<!-- Column Headers -->
+   296→<div class="flex border-b border-surface-variant bg-surface-container sticky top-0 z-10">
+   297→<div class="w-12 h-8 border-r border-surface-variant bg-surface-container-high sticky left-0 z-20"></div>
+   298→<div class="w-32 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">A</div>
+   299→<div class="w-64 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">B</div>
+   300→<div class="w-64 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold bg-secondary-fixed text-on-secondary-fixed">C</div>
+   301→<div class="w-48 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">D</div>
+   302→<div class="w-48 h-8 border-r border-surface-variant flex items-center justify-center text-on-surface-variant font-bold">E</div>
+   303→</div>
+   304→<!-- Row 10 -->
+   305→<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+   306→<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">10</div>
+   307→<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8890</div>
+   308→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Payment to Acme Corp Services LLC</div>
+   309→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-secondary">Acme Corp</div>
+   310→<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$4,500.00</div>
+   311→<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Software</div>
+   312→</div>
+   313→<!-- Row 11 -->
+   314→<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+   315→<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">11</div>
+   316→<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8891</div>
+   317→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Wire Transfer - Global Tech Industries</div>
+   318→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-secondary">Global Tech</div>
+   319→<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$12,050.00</div>
+   320→<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Hardware</div>
+   321→</div>
+   322→<!-- Row 12 (Active AI Cell) -->
+   323→<div class="flex border-b border-surface-variant h-8 relative">
+   324→<div class="absolute left-0 top-0 w-full h-full bg-secondary-fixed opacity-10 pointer-events-none"></div>
+   325→<div class="w-12 border-r border-surface-variant bg-secondary-fixed text-on-secondary-fixed font-bold flex items-center justify-center sticky left-0 z-10">12</div>
+   326→<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8892</div>
+   327→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Invoice #4402 - CloudSync Solutions Inc.</div>
+   328→<!-- Active Cell C12 -->
+   329→<div class="w-64 border-2 border-secondary bg-white px-2 flex items-center relative z-10 ai-pulse shadow-[0_0_12px_rgba(70,72,212,0.2)]">
+   330→<span class="text-secondary font-bold mr-1 truncate">=COPILOT("Extract company name", B12)</span>
+   331→<div class="absolute -right-1 -top-1 w-2 h-2 rounded-full bg-secondary ai-pulse"></div>
+   332→</div>
+   333→<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$899.99</div>
+   334→<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Cloud Services</div>
+   335→</div>
+   336→<!-- AI Insight Chip pointing to C12 -->
+   337→<div class="absolute left-[540px] top-[108px] bg-secondary-fixed/80 backdrop-blur-sm border border-secondary text-on-secondary-fixed px-3 py-1.5 rounded-full text-code-sm shadow-sm flex items-center gap-2 z-20">
+   338→<span class="material-symbols-outlined text-[14px]">auto_awesome</span>
+   339→                     Extracting 'CloudSync Solutions'
+   340→                </div>
+   341→<!-- Row 13 -->
+   342→<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+   343→<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">13</div>
+   344→<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline">TXN-8893</div>
+   345→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface">Monthly Retainer - Legal Advisors Group</div>
+   346→<div class="w-64 border-r border-surface-variant px-2 flex items-center text-outline italic">Pending...</div>
+   347→<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end">$2,000.00</div>
+   348→<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline">Legal</div>
+   349→</div>
+   350→<!-- Row 14 -->
+   351→<div class="flex border-b border-surface-variant h-8 hover:bg-surface-bright">
+   352→<div class="w-12 border-r border-surface-variant bg-surface-container flex items-center justify-center text-on-surface-variant sticky left-0 z-10">14</div>
+   353→<div class="w-32 border-r border-surface-variant px-2 flex items-center text-outline"></div>
+   354→<div class="w-64 border-r border-surface-variant px-2 flex items-center truncate text-on-surface"></div>
+   355→<div class="w-64 border-r border-surface-variant px-2 flex items-center"></div>
+   356→<div class="w-48 border-r border-surface-variant px-2 flex items-center justify-end"></div>
+   357→<div class="w-48 border-r border-surface-variant px-2 flex items-center text-outline"></div>
+   358→</div>
+   359→</div>
+   360→<!-- Generative UI Floating Card -->
+   361→<div class="absolute right-8 top-8 w-80 glass-panel border border-outline-variant rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] z-30 overflow-hidden">
+   362→<div class="px-4 py-3 border-b border-outline-variant flex justify-between items-center bg-white/50">
+   363→<div class="flex items-center gap-2">
+   364→<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">analytics</span>
+   365→<h4 class="font-headline-sm text-headline-sm font-semibold">Scenario Simulation</h4>
+   366→</div>
+   367→<button class="text-outline hover:text-on-surface"><span class="material-symbols-outlined text-sm">close</span></button>
+   368→</div>
+   369→<div class="p-4 bg-white/40">
+   370→<!-- Placeholder for Chart -->
+   371→<div class="h-32 bg-surface-container-low rounded border border-surface-variant mb-4 flex items-center justify-center relative overflow-hidden">
+   372→<div class="absolute bottom-0 left-0 w-full h-1/2 bg-gradient-to-t from-secondary-fixed/50 to-transparent"></div>
+   373→<svg class="absolute inset-0 w-full h-full text-secondary" preserveaspectratio="none" viewbox="0 0 100 100">
+   374→<path d="M0,80 Q20,90 40,60 T80,40 T100,20" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"></path>
+   375→</svg>
+   376→<span class="text-outline text-body-sm relative z-10 bg-white/80 px-2 py-1 rounded">Projected Trend</span>
+   377→</div>
+   378→<div class="space-y-4">
+   379→<div>
+   380→<div class="flex justify-between text-body-sm mb-1">
+   381→<label class="font-medium">Growth Rate</label>
+   382→<span class="text-secondary font-code-sm">8.5%</span>
+   383→</div>
+   384→<input class="w-full h-1 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary" max="100" min="0" type="range" value="35"/>
+   385→</div>
+   386→<div>
+   387→<div class="flex justify-between text-body-sm mb-1">
+   388→<label class="font-medium">Market Volatility</label>
+   389→<span class="text-secondary font-code-sm">High</span>
+   390→</div>
+   391→<input class="w-full h-1 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-secondary" max="100" min="0" type="range" value="80"/>
+   392→</div>
+   393→</div>
+   394→<button class="w-full mt-5 py-2 ai_gradient text-on-primary rounded text-body-md font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
+   395→<span class="material-symbols-outlined text-sm">save_alt</span> Commit to Sheet
+   396→                    </button>
+   397→</div>
+   398→</div>
+   399→</main>
+   400→</div>
+   401→</body></html>
+   402→
+   403→<!-- Proactive Analytics & Python Integration -->
+   404→<!DOCTYPE html>
+   405→
+   406→<html class="light" lang="en"><head>
+   407→<meta charset="utf-8"/>
+   408→<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+   409→<title>Excel Copilot Next - Advanced Analysis</title>
+   410→<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+   411→<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+   412→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+   413→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+   414→<script id="tailwind-config">
+   415→        tailwind.config = {
+   416→          darkMode: "class",
+   417→          theme: {
+   418→            extend: {
+   419→              "colors": {
+   420→                      "tertiary": "#000000",
+   421→                      "surface-container-high": "#e6e8ea",
+   422→                      "on-secondary": "#ffffff",
+   423→                      "on-tertiary-container": "#009668",
+   424→                      "on-background": "#191c1e",
+   425→                      "surface-dim": "#d8dadc",
+   426→                      "primary-fixed-dim": "#bec6e0",
+   427→                      "inverse-on-surface": "#eff1f3",
+   428→                      "on-primary": "#ffffff",
+   429→                      "background": "#f7f9fb",
+   430→                      "on-secondary-fixed-variant": "#2f2ebe",
+   431→                      "error": "#ba1a1a",
+   432→                      "on-primary-fixed": "#131b2e",
+   433→                      "on-surface-variant": "#45464d",
+   434→                      "surface-container-low": "#f2f4f6",
+   435→                      "surface-container-lowest": "#ffffff",
+   436→                      "on-primary-fixed-variant": "#3f465c",
+   437→                      "primary-container": "#131b2e",
+   438→                      "surface-container": "#eceef0",
+   439→                      "primary": "#000000",
+   440→                      "surface-variant": "#e0e3e5",
+   441→                      "outline": "#76777d",
+   442→                      "on-tertiary-fixed-variant": "#005236",
+   443→                      "secondary": "#4648d4",
+   444→                      "on-tertiary-fixed": "#002113",
+   445→                      "secondary-fixed": "#e1e0ff",
+   446→                      "secondary-fixed-dim": "#c0c1ff",
+   447→                      "outline-variant": "#c6c6cd",
+   448→                      "on-error": "#ffffff",
+   449→                      "inverse-surface": "#2d3133",
+   450→                      "on-tertiary": "#ffffff",
+   451→                      "secondary-container": "#6063ee",
+   452→                      "on-secondary-fixed": "#07006c",
+   453→                      "tertiary-container": "#002113",
+   454→                      "surface-bright": "#f7f9fb",
+   455→                      "on-secondary-container": "#fffbff",
+   456→                      "on-surface": "#191c1e",
+   457→                      "tertiary-fixed": "#6ffbbe",
+   458→                      "surface": "#f7f9fb",
+   459→                      "on-error-container": "#93000a",
+   460→                      "tertiary-fixed-dim": "#4edea3",
+   461→                      "on-primary-container": "#7c839b",
+   462→                      "error-container": "#ffdad6",
+   463→                      "primary-fixed": "#dae2fd",
+   464→                      "surface-container-highest": "#e0e3e5",
+   465→                      "inverse-primary": "#bec6e0",
+   466→                      "surface-tint": "#565e74"
+   467→              },
+   468→              "borderRadius": {
+   469→                      "DEFAULT": "0.125rem",
+   470→                      "lg": "0.25rem",
+   471→                      "xl": "0.5rem",
+   472→                      "full": "0.75rem"
+   473→              },
+   474→              "spacing": {
+   475→                      "cell-padding-y": "4px",
+   476→                      "sidebar-width": "280px",
+   477→                      "unit": "4px",
+   478→                      "container-margin": "24px",
+   479→                      "gutter": "16px",
+   480→                      "cell-padding-x": "8px"
+   481→              },
+   482→              "fontFamily": {
+   483→                      "code-md": [
+   484→                              "JetBrains Mono"
+   485→                      ],
+   486→                      "code-sm": [
+   487→                              "JetBrains Mono"
+   488→                      ],
+   489→                      "display-lg": [
+   490→                              "Inter"
+   491→                      ],
+   492→                      "headline-md": [
+   493→                              "Inter"
+   494→                      ],
+   495→                      "label-caps": [
+   496→                              "Inter"
+   497→                      ],
+   498→                      "body-sm": [
+   499→                              "Inter"
+   500→                      ],
+   501→                      "headline-sm": [
+   502→                              "Inter"
+   503→                      ],
+   504→                      "body-md": [
+   505→                              "Inter"
+   506→                      ]
+   507→              },
+   508→              "fontSize": {
+   509→                      "code-md": [
+   510→                              "13px",
+   511→                              {
+   512→                                      "lineHeight": "20px",
+   513→                                      "fontWeight": "500"
+   514→                              }
+   515→                      ],
+   516→                      "code-sm": [
+   517→                              "11px",
+   518→                              {
+   519→                                      "lineHeight": "16px",
+   520→                                      "fontWeight": "400"
+   521→                              }
+   522→                      ],
+   523→                      "display-lg": [
+   524→                              "32px",
+   525→                              {
+   526→                                      "lineHeight": "40px",
+   527→                                      "letterSpacing": "-0.02em",
+   528→                                      "fontWeight": "700"
+   529→                              }
+   530→                      ],
+   531→                      "headline-md": [
+   532→                              "24px",
+   533→                              {
+   534→                                      "lineHeight": "32px",
+   535→                                      "letterSpacing": "-0.01em",
+   536→                                      "fontWeight": "600"
+   537→                              }
+   538→                      ],
+   539→                      "label-caps": [
+   540→                              "11px",
+   541→                              {
+   542→                                      "lineHeight": "16px",
+   543→                                      "letterSpacing": "0.05em",
+   544→                                      "fontWeight": "700"
+   545→                              }
+   546→                      ],
+   547→                      "body-sm": [
+   548→                              "12px",
+   549→                              {
+   550→                                      "lineHeight": "16px",
+   551→                                      "fontWeight": "400"
+   552→                              }
+   553→                      ],
+   554→                      "headline-sm": [
+   555→                              "18px",
+   556→                              {
+   557→                                      "lineHeight": "24px",
+   558→                                      "fontWeight": "600"
+   559→                              }
+   560→                      ],
+   561→                      "body-md": [
+   562→                              "14px",
+   563→                              {
+   564→                                      "lineHeight": "20px",
+   565→                                      "fontWeight": "400"
+   566→                              }
+   567→                      ]
+   568→              }
+   569→      },
+   570→          },
+   571→        }
+   572→      </script>
+   573→<style>
+   574→        .ai-gradient {
+   575→            background: linear-gradient(135deg, #4648d4 0%, #6063ee 100%);
+   576→        }
+   577→        .ai-gradient-text {
+   578→            background: linear-gradient(135deg, #4648d4 0%, #6063ee 100%);
+   579→            -webkit-background-clip: text;
+   580→            -webkit-text-fill-color: transparent;
+   581→        }
+   582→        .glass-panel {
+   583→            background: rgba(25, 28, 30, 0.85);
+   584→            backdrop-filter: blur(20px);
+   585→            -webkit-backdrop-filter: blur(20px);
+   586→        }
+   587→        .grid-cell {
+   588→            border: 1px solid #f2f4f6;
+   589→            padding: 4px 8px;
+   590→            font-family: 'JetBrains Mono', monospace;
+   591→            font-size: 11px;
+   592→            color: #191c1e;
+   593→        }
+   594→        .grid-header {
+   595→            background: #f7f9fb;
+   596→            font-weight: 600;
+   597→            color: #76777d;
+   598→            text-align: center;
+   599→        }
+   600→        .pulse-ring {
+   601→            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+   602→        }
+   603→        @keyframes pulse {
+   604→            0%, 100% { opacity: 1; transform: scale(1); }
+   605→            50% { opacity: .5; transform: scale(1.1); }
+   606→        }
+   607→      </style>
+   608→</head>
+   609→<body class="bg-background text-on-background font-body-md h-screen overflow-hidden flex flex-col">
+   610→<!-- TopNavBar -->
+   611→<header class="bg-surface-container-lowest text-primary flex justify-between items-center w-full px-container-margin py-cell-padding-y max-w-full border-b border-outline-variant docked full-width top-0 z-40">
+   612→<div class="flex items-center gap-6">
+   613→<span class="text-headline-md font-headline-md font-bold text-tertiary">Excel Copilot Next</span>
+   614→<nav class="hidden md:flex gap-4">
+   615→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">File</a>
+   616→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Edit</a>
+   617→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Insert</a>
+   618→<a class="text-secondary font-bold border-b-2 border-secondary text-label-caps font-label-caps opacity-80 transition-all duration-150 px-2 py-1" href="#">Data</a>
+   619→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Review</a>
+   620→</nav>
+   621→</div>
+   622→<!-- Search Bar: on_left (simulated position) -->
+   623→<div class="flex-1 max-w-md mx-6 relative hidden md:block">
+   624→<span class="material-symbols-outlined absolute left-3 top-1.5 text-outline text-sm" data-icon="search">search</span>
+   625→<input class="w-full bg-surface-container-low border-none rounded-full py-1.5 pl-10 pr-4 text-body-sm font-body-sm focus:ring-2 focus:ring-secondary focus:bg-surface-container-lowest transition-all" placeholder="Search commands or ask AI..." type="text"/>
+   626→</div>
+   627→<div class="flex items-center gap-4">
+   628→<button class="bg-primary text-on-primary text-label-caps font-label-caps px-4 py-1.5 rounded-full hover:bg-surface-tint transition-colors shadow-sm">Share</button>
+   629→<div class="flex gap-2 text-on-surface-variant">
+   630→<button class="hover:bg-surface-container-low p-1 rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="help">help</span></button>
+   631→<button class="hover:bg-surface-container-low p-1 rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span></button>
+   632→<button class="hover:bg-surface-container-low p-1 rounded-full transition-colors"><span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span></button>
+   633→</div>
+   634→</div>
+   635→</header>
+   636→<div class="flex flex-1 overflow-hidden relative">
+   637→<!-- SideNavBar -->
+   638→<aside class="bg-surface-container-low text-secondary flex flex-col h-full w-sidebar-width border-r border-outline-variant shadow-sm z-30 shrink-0">
+   639→<div class="p-container-margin border-b border-outline-variant/50">
+   640→<div class="flex items-center gap-3 mb-4">
+   641→<div class="w-10 h-10 rounded-full bg-secondary-container flex items-center justify-center text-on-secondary-container">
+   642→<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+   643→</div>
+   644→<div>
+   645→<h2 class="text-headline-sm font-headline-sm text-on-background">AI Workspace</h2>
+   646→<p class="text-body-sm font-body-sm text-outline">Agentic Workflow Active</p>
+   647→</div>
+   648→</div>
+   649→<button class="w-full ai-gradient text-on-primary text-label-caps font-label-caps py-2 rounded-lg hover:shadow-md transition-all flex items-center justify-center gap-2">
+   650→<span class="material-symbols-outlined text-sm" data-icon="add">add</span> New Analysis Plan
+   651→                </button>
+   652→</div>
+   653→<nav class="flex-1 py-4 px-2 space-y-1">
+   654→<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+   655→<span class="material-symbols-outlined text-lg" data-icon="assignment_turned_in">assignment_turned_in</span> Planner
+   656→                </a>
+   657→<a class="flex items-center gap-3 px-4 py-2 bg-secondary-container text-on-secondary-container rounded-lg font-semibold scale-95 transition-transform text-body-sm font-body-sm" href="#">
+   658→<span class="material-symbols-outlined text-lg" data-icon="smart_toy">smart_toy</span> Agents
+   659→                </a>
+   660→<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+   661→<span class="material-symbols-outlined text-lg" data-icon="database">database</span> Memory
+   662→                </a>
+   663→<a class="flex items-center gap-3 px-4 py-2 text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-all rounded-lg text-body-sm font-body-sm" href="#">
+   664→<span class="material-symbols-outlined text-lg" data-icon="history">history</span> Logs
+   665→                </a>
+   666→</nav>
+   667→<!-- Memory Context Panel -->
+   668→<div class="p-4 border-t border-outline-variant/50 bg-surface-bright flex-1 overflow-y-auto">
+   669→<div class="flex items-center justify-between mb-3">
+   670→<h3 class="text-label-caps font-label-caps text-on-surface-variant">Enterprise Memory</h3>
+   671→<span class="material-symbols-outlined text-xs text-outline" data-icon="sync">sync</span>
+   672→</div>
+   673→<div class="space-y-3">
+   674→<div class="bg-surface-container-lowest p-3 rounded border border-outline-variant/30 text-xs">
+   675→<div class="flex items-center gap-2 mb-1 text-secondary">
+   676→<span class="material-symbols-outlined text-[14px]" data-icon="manage_search">manage_search</span>
+   677→<span class="font-semibold">RAG Retrieval</span>
+   678→</div>
+   679→<p class="text-on-surface-variant mb-2">Q3 Server Load historical context retrieved from 'Infra_2023.pdf'</p>
+   680→<div class="pl-2 border-l-2 border-secondary/30 text-outline italic">
+   681→                            "Typical anomalous spikes during Q3 marketing campaigns range from 150-200% above baseline. Anything exceeding 300% indicates a potential DDoS or misconfigured container."
+   682→                        </div>
+   683→</div>
+   684→</div>
+   685→</div>
+   686→</aside>
+   687→<!-- Main Workspace (Grid Canvas) -->
+   688→<main class="flex-1 flex flex-col bg-surface-container-lowest overflow-hidden relative">
+   689→<!-- Formula Bar -->
+   690→<div class="h-10 border-b border-surface-variant flex items-center px-2 bg-surface-bright shrink-0">
+   691→<div class="w-12 text-center text-outline text-label-caps font-label-caps border-r border-surface-variant mr-2">fx</div>
+   692→<div class="flex-1 font-code-md text-code-md text-on-surface relative">
+   693→<span class="text-on-surface">df['Server_Load'].describe()</span>
+   694→<span class="text-outline-variant absolute left-0 pointer-events-none opacity-0">df['Server_Load'].describe() # AI Suggestion</span>
+   695→</div>
+   696→</div>
+   697→<!-- Spreadsheet Grid -->
+   698→<div class="flex-1 overflow-auto bg-surface-container-lowest relative" id="grid-container">
+   699→<!-- Column Headers -->
+   700→<div class="flex sticky top-0 z-10 bg-surface-bright">
+   701→<div class="w-10 grid-cell grid-header border-b-2 border-surface-variant"></div>
+   702→<div class="w-24 grid-cell grid-header">A</div>
+   703→<div class="w-32 grid-cell grid-header">B</div>
+   704→<div class="w-32 grid-cell grid-header">C</div>
+   705→<div class="w-40 grid-cell grid-header">D</div>
+   706→<div class="w-32 grid-cell grid-header">E</div>
+   707→<div class="w-48 grid-cell grid-header">F</div>
+   708→</div>
+   709→<!-- Rows -->
+   710→<div class="flex">
+   711→<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">42</div>
+   712→<div class="w-24 grid-cell">2024-10-24</div>
+   713→<div class="w-32 grid-cell">us-east-1</div>
+   714→<div class="w-32 grid-cell text-right">45.2</div>
+   715→<div class="w-40 grid-cell text-right">1024</div>
+   716→<div class="w-32 grid-cell text-center">OK</div>
+   717→<div class="w-48 grid-cell">Normal operation</div>
+   718→</div>
+   719→<div class="flex">
+   720→<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">43</div>
+   721→<div class="w-24 grid-cell">2024-10-24</div>
+   722→<div class="w-32 grid-cell">us-east-2</div>
+   723→<div class="w-32 grid-cell text-right">48.7</div>
+   724→<div class="w-40 grid-cell text-right">1105</div>
+   725→<div class="w-32 grid-cell text-center">OK</div>
+   726→<div class="w-48 grid-cell">Normal operation</div>
+   727→</div>
+   728→<div class="flex bg-surface-container-low">
+   729→<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">44</div>
+   730→<div class="w-24 grid-cell">2024-10-24</div>
+   731→<div class="w-32 grid-cell">eu-west-1</div>
+   732→<div class="w-32 grid-cell text-right text-error font-bold">210.5</div>
+   733→<div class="w-40 grid-cell text-right font-bold text-error">8940</div>
+   734→<div class="w-32 grid-cell text-center text-error">WARN</div>
+   735→<div class="w-48 grid-cell border-2 border-secondary relative group cursor-pointer bg-secondary-fixed/20">
+   736→<span class="pulse-ring absolute -left-1 -top-1 w-2 h-2 rounded-full bg-secondary"></span>
+   737→                        High Traffic Spike
+   738→                        
+   739→                        <!-- AI Proactive Insight Popover (Level 3 Glassmorphic) -->
+   740→<div class="absolute left-full ml-4 top-0 w-72 glass-panel text-on-primary p-4 rounded-xl shadow-2xl z-50 pointer-events-auto border border-outline/30">
+   741→<div class="flex items-start gap-3">
+   742→<span class="material-symbols-outlined text-tertiary-fixed" data-icon="insights">insights</span>
+   743→<div>
+   744→<h4 class="text-body-md font-body-md font-semibold mb-1 text-on-primary">Proactive Insight</h4>
+   745→<p class="text-body-sm font-body-sm text-surface-dim mb-3">Anomaly Detected: Server load is 400% higher than the historical average for this region on Thursdays.</p>
+   746→<div class="flex gap-2">
+   747→<button class="bg-tertiary-fixed text-on-tertiary-fixed text-label-caps font-label-caps px-3 py-1.5 rounded hover:bg-tertiary-fixed-dim transition-colors shadow-sm">Isolate Node</button>
+   748→<button class="bg-transparent border border-outline text-on-primary text-label-caps font-label-caps px-3 py-1.5 rounded hover:bg-surface-variant/20 transition-colors">View Logs</button>
+   749→</div>
+   750→</div>
+   751→</div>
+   752→</div>
+   753→</div>
+   754→</div>
+   755→<div class="flex">
+   756→<div class="w-10 grid-cell grid-header sticky left-0 z-10 bg-surface-bright">45</div>
+   757→<div class="w-24 grid-cell">2024-10-24</div>
+   758→<div class="w-32 grid-cell">ap-south-1</div>
+   759→<div class="w-32 grid-cell text-right">32.1</div>
+   760→<div class="w-40 grid-cell text-right">850</div>
+   761→<div class="w-32 grid-cell text-center">OK</div>
+   762→<div class="w-48 grid-cell">Normal operation</div>
+   763→</div>
+   764→<!-- Python Execution Block (Inline in Spreadsheet) -->
+   765→<div class="flex mt-8 mb-4 relative ml-10">
+   766→<!-- Indicator Line -->
+   767→<div class="absolute -left-6 top-0 bottom-0 w-1 ai-gradient rounded-full"></div>
+   768→<div class="bg-surface-container-lowest border border-outline-variant rounded-lg shadow-sm w-[800px] flex flex-col">
+   769→<div class="flex items-center justify-between px-4 py-2 border-b border-outline-variant/50 bg-surface-container-low rounded-t-lg">
+   770→<div class="flex items-center gap-2">
+   771→<img alt="Python Logo" class="w-4 h-4" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBrqq28yeNGXlxXo-PAEqSt4aqFmW1CtRBkVvUmhuKX1ccln5_l9Qfc_9r9AplEOlr79JvOQO8H_w55JMFhjLLVOBiLJ8wMiFJKEEmaQMdCiet6dyzIJG4Md4AbCdrvV6aKs7XWnBz9USp7GRSiFcKTOh7DZ4BfG-XU0vpw3sNE8aWKSMG1WMNBiPFbvRbRtP6ixubWb84YvHuK66TgFsPM-ExO4ScAIKDcwRtEz0XWmtiUzor1j1XO"/>
+   772→<span class="text-label-caps font-label-caps text-on-surface-variant">Python Cell [1]</span>
+   773→</div>
+   774→<div class="flex gap-2">
+   775→<button class="text-outline hover:text-secondary transition-colors"><span class="material-symbols-outlined text-[16px]" data-icon="play_arrow">play_arrow</span></button>
+   776→<button class="text-outline hover:text-on-surface transition-colors"><span class="material-symbols-outlined text-[16px]" data-icon="more_vert">more_vert</span></button>
+   777→</div>
+   778→</div>
+   779→<!-- Code Area -->
+   780→<div class="p-4 bg-[#1e1e1e] text-[#d4d4d4] font-code-md text-code-md overflow-x-auto rounded-b-lg">
+   781→<pre><code><span class="text-[#569cd6]">import</span> pandas <span class="text-[#569cd6]">as</span> pd
+   782→<span class="text-[#569cd6]">import</span> matplotlib.pyplot <span class="text-[#569cd6]">as</span> plt
+   783→<span class="text-[#569cd6]">import</span> seaborn <span class="text-[#569cd6]">as</span> sns
+   784→
+   785→<span class="text-[#6a9955]"># Filter data for eu-west-1 anomaly investigation</span>
+   786→anomaly_df = df[df[<span class="text-[#ce9178]">'Region'</span>] == <span class="text-[#ce9178]">'eu-west-1'</span>]
+   787→
+   788→plt.figure(figsize=(<span class="text-[#b5cea8]">10</span>, <span class="text-[#b5cea8]">4</span>))
+   789→sns.lineplot(data=anomaly_df, x=<span class="text-[#ce9178]">'Timestamp'</span>, y=<span class="text-[#ce9178]">'Server_Load'</span>, color=<span class="text-[#ce9178]">'#ba1a1a'</span>)
+   790→plt.axhline(y=<span class="text-[#b5cea8]">50</span>, color=<span class="text-[#ce9178]">'#76777d'</span>, linestyle=<span class="text-[#ce9178]">'--'</span>, label=<span class="text-[#ce9178]">'Baseline Average'</span>)
+   791→plt.title(<span class="text-[#ce9178]">'Load Spike: eu-west-1'</span>)
+   792→plt.show()</code></pre>
+   793→</div>
+   794→<!-- Output Area (Visualization) -->
+   795→<div class="p-4 border-t border-outline-variant bg-surface-container-lowest rounded-b-lg">
+   796→<div class="bg-cover bg-center w-full h-[250px] border border-outline-variant/30 rounded" data-alt="A sophisticated data visualization line chart showing a sudden, sharp spike in server load metric over a time series. The chart has a minimalist, modern white background with clean dark grey axes. A bold red line indicates the metric, rocketing upwards abruptly towards the right side. A subtle dashed horizontal line indicates a much lower historical baseline. The overall aesthetic is professional, analytical, and modern enterprise dashboard style." style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBf2-3nyuPEfKoTWww2SVcUcU1Np5otvrnRztpHF2vdPyVMglN81CLxLHlfoi7d2wTqyJbZ66K1EmmxXpKAdeOOFdixeIQeBgTaWr19xX4PIpUUJ03JQ56rHhm4xBQglnPwF21xJVuIAXdpU0aQzateXEbiRbppfmku9Coo6Bj_LlG5raZ3Sj1S2asiXvUQMfciZ_927lIL4nSV8whvw-9K5P3ksX_nGBT-8fdLm50d56q8kUEEVOfp')"></div>
+   797→</div>
+   798→</div>
+   799→</div>
+   800→</div>
+   801→</main>
+   802→</div>
+   803→</body></html>
+   804→
+   805→<!-- AI Traceability & Governance -->
+   806→<!DOCTYPE html>
+   807→
+   808→<html class="light" lang="en"><head>
+   809→<meta charset="utf-8"/>
+   810→<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+   811→<title>Observability Engine - Excel Copilot Next</title>
+   812→<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+   813→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+   814→<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+   815→<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+   816→<script id="tailwind-config">
+   817→        tailwind.config = {
+   818→            darkMode: "class",
+   819→            theme: {
+   820→                extend: {
+   821→                    "colors": {
+   822→                        "tertiary": "#000000",
+   823→                        "surface-container-high": "#e6e8ea",
+   824→                        "on-secondary": "#ffffff",
+   825→                        "on-tertiary-container": "#009668",
+   826→                        "on-background": "#191c1e",
+   827→                        "surface-dim": "#d8dadc",
+   828→                        "primary-fixed-dim": "#bec6e0",
+   829→                        "inverse-on-surface": "#eff1f3",
+   830→                        "on-primary": "#ffffff",
+   831→                        "background": "#f7f9fb",
+   832→                        "on-secondary-fixed-variant": "#2f2ebe",
+   833→                        "error": "#ba1a1a",
+   834→                        "on-primary-fixed": "#131b2e",
+   835→                        "on-surface-variant": "#45464d",
+   836→                        "surface-container-low": "#f2f4f6",
+   837→                        "surface-container-lowest": "#ffffff",
+   838→                        "on-primary-fixed-variant": "#3f465c",
+   839→                        "primary-container": "#131b2e",
+   840→                        "surface-container": "#eceef0",
+   841→                        "primary": "#000000",
+   842→                        "surface-variant": "#e0e3e5",
+   843→                        "outline": "#76777d",
+   844→                        "on-tertiary-fixed-variant": "#005236",
+   845→                        "secondary": "#4648d4",
+   846→                        "on-tertiary-fixed": "#002113",
+   847→                        "secondary-fixed": "#e1e0ff",
+   848→                        "secondary-fixed-dim": "#c0c1ff",
+   849→                        "outline-variant": "#c6c6cd",
+   850→                        "on-error": "#ffffff",
+   851→                        "inverse-surface": "#2d3133",
+   852→                        "on-tertiary": "#ffffff",
+   853→                        "secondary-container": "#6063ee",
+   854→                        "on-secondary-fixed": "#07006c",
+   855→                        "tertiary-container": "#002113",
+   856→                        "surface-bright": "#f7f9fb",
+   857→                        "on-secondary-container": "#fffbff",
+   858→                        "on-surface": "#191c1e",
+   859→                        "tertiary-fixed": "#6ffbbe",
+   860→                        "surface": "#f7f9fb",
+   861→                        "on-error-container": "#93000a",
+   862→                        "tertiary-fixed-dim": "#4edea3",
+   863→                        "on-primary-container": "#7c839b",
+   864→                        "error-container": "#ffdad6",
+   865→                        "primary-fixed": "#dae2fd",
+   866→                        "surface-container-highest": "#e0e3e5",
+   867→                        "inverse-primary": "#bec6e0",
+   868→                        "surface-tint": "#565e74"
+   869→                    },
+   870→                    "borderRadius": {
+   871→                        "DEFAULT": "0.125rem",
+   872→                        "lg": "0.25rem",
+   873→                        "xl": "0.5rem",
+   874→                        "full": "0.75rem"
+   875→                    },
+   876→                    "spacing": {
+   877→                        "cell-padding-y": "4px",
+   878→                        "sidebar-width": "280px",
+   879→                        "unit": "4px",
+   880→                        "container-margin": "24px",
+   881→                        "gutter": "16px",
+   882→                        "cell-padding-x": "8px"
+   883→                    },
+   884→                    "fontFamily": {
+   885→                        "code-md": ["JetBrains Mono"],
+   886→                        "code-sm": ["JetBrains Mono"],
+   887→                        "display-lg": ["Inter"],
+   888→                        "headline-md": ["Inter"],
+   889→                        "label-caps": ["Inter"],
+   890→                        "body-sm": ["Inter"],
+   891→                        "headline-sm": ["Inter"],
+   892→                        "body-md": ["Inter"]
+   893→                    },
+   894→                    "fontSize": {
+   895→                        "code-md": ["13px", { "lineHeight": "20px", "fontWeight": "500" }],
+   896→                        "code-sm": ["11px", { "lineHeight": "16px", "fontWeight": "400" }],
+   897→                        "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+   898→                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+   899→                        "label-caps": ["11px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+   900→                        "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+   901→                        "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+   902→                        "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+   903→                    }
+   904→                },
+   905→            },
+   906→        }
+   907→    </script>
+   908→<style>
+   909→        .ai-gradient {
+   910→            background: linear-gradient(135deg, rgba(70,72,212,0.1) 0%, rgba(106,108,238,0.05) 100%);
+   911→        }
+   912→        .ai-border {
+   913→            border-image: linear-gradient(to right, #4648d4, #6ffbbe) 1;
+   914→        }
+   915→        .log-container::-webkit-scrollbar {
+   916→            width: 8px;
+   917→        }
+   918→        .log-container::-webkit-scrollbar-track {
+   919→            background: rgba(255, 255, 255, 0.05); 
+   920→        }
+   921→        .log-container::-webkit-scrollbar-thumb {
+   922→            background: rgba(255, 255, 255, 0.2); 
+   923→            border-radius: 4px;
+   924→        }
+   925→    </style>
+   926→</head>
+   927→<body class="bg-background text-on-surface h-screen flex flex-col font-body-md overflow-hidden">
+   928→<!-- TopNavBar -->
+   929→<header class="bg-surface-container-lowest text-primary flex justify-between items-center w-full px-container-margin py-cell-padding-y max-w-full border-b border-outline-variant flat no shadows z-10">
+   930→<div class="flex items-center gap-6">
+   931→<div class="text-headline-md font-headline-md font-bold text-tertiary">Excel Copilot Next</div>
+   932→<nav class="hidden md:flex gap-4">
+   933→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">File</a>
+   934→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Edit</a>
+   935→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Insert</a>
+   936→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Data</a>
+   937→<a class="text-on-surface-variant text-label-caps font-label-caps hover:bg-surface-container-low transition-colors px-2 py-1 rounded" href="#">Review</a>
+   938→</nav>
+   939→</div>
+   940→<div class="flex items-center gap-4">
+   941→<button class="bg-primary text-on-primary px-4 py-1.5 rounded-DEFAULT text-body-sm font-body-sm font-medium hover:opacity-90 transition-opacity">Share</button>
+   942→<div class="flex gap-2 text-outline">
+   943→<button class="p-1 hover:bg-surface-container-low rounded-DEFAULT transition-colors"><span class="material-symbols-outlined" data-icon="account_circle">account_circle</span></button>
+   944→<button class="p-1 hover:bg-surface-container-low rounded-DEFAULT transition-colors"><span class="material-symbols-outlined" data-icon="settings">settings</span></button>
+   945→<button class="p-1 hover:bg-surface-container-low rounded-DEFAULT transition-colors"><span class="material-symbols-outlined" data-icon="help">help</span></button>
+   946→</div>
+   947→</div>
+   948→</header>
+   949→<div class="flex flex-1 overflow-hidden">
+   950→<!-- SideNavBar -->
+   951→<aside class="hidden md:flex flex-col h-full w-sidebar-width bg-surface-container-low border-r border-outline-variant shadow-sm z-0">
+   952→<div class="p-4 border-b border-outline-variant">
+   953→<div class="flex items-center gap-3 mb-4">
+   954→<div class="w-10 h-10 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-bold">AI</div>
+   955→<div>
+   956→<h2 class="text-headline-sm font-headline-sm text-secondary">AI Workspace</h2>
+   957→<p class="text-body-sm font-body-sm text-on-surface-variant">Agentic Workflow Active</p>
+   958→</div>
+   959→</div>
+   960→<button class="w-full bg-surface-lowest border border-outline-variant text-primary rounded-DEFAULT py-2 text-body-sm font-body-sm hover:bg-surface-container-high transition-colors">New Analysis Plan</button>
+   961→</div>
+   962→<nav class="flex-1 p-2 flex flex-col gap-1">
+   963→<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-DEFAULT transition-all" href="#">
+   964→<span class="material-symbols-outlined" data-icon="assignment_turned_in">assignment_turned_in</span>
+   965→<span class="text-body-sm font-body-sm">Planner</span>
+   966→</a>
+   967→<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-DEFAULT transition-all" href="#">
+   968→<span class="material-symbols-outlined" data-icon="smart_toy">smart_toy</span>
+   969→<span class="text-body-sm font-body-sm">Agents</span>
+   970→</a>
+   971→<a class="flex items-center gap-3 px-3 py-2 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface rounded-DEFAULT transition-all" href="#">
+   972→<span class="material-symbols-outlined" data-icon="database">database</span>
+   973→<span class="text-body-sm font-body-sm">Memory</span>
+   974→</a>
+   975→<a class="flex items-center gap-3 px-3 py-2 bg-secondary-container text-on-secondary-container rounded-lg font-semibold scale-95 transition-transform" href="#">
+   976→<span class="material-symbols-outlined" data-icon="history">history</span>
+   977→<span class="text-body-sm font-body-sm">Logs</span>
+   978→</a>
+   979→</nav>
+   980→</aside>
+   981→<!-- Main Content Canvas -->
+   982→<main class="flex-1 overflow-y-auto bg-surface p-container-margin relative flex flex-col gap-6">
+   983→<header class="flex justify-between items-end border-b border-outline-variant pb-4">
+   984→<div>
+   985→<h1 class="text-display-lg font-display-lg text-primary mb-1">Observability Engine</h1>
+   986→<p class="text-on-surface-variant text-body-md font-body-md">Task: <span class="font-semibold text-primary">Forecast Sales for Q4</span> | ID: tx-88291a</p>
+   987→</div>
+   988→<div class="flex gap-2">
+   989→<span class="inline-flex items-center gap-1 bg-surface-container-high text-on-surface-variant px-2 py-1 rounded text-code-sm font-code-sm">
+   990→<span class="w-2 h-2 rounded-full bg-secondary"></span> Status: Complete
+   991→                     </span>
+   992→</div>
+   993→</header>
+   994→<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 flex-1 min-h-0">
+   995→<!-- RAG & Assets Column -->
+   996→<div class="col-span-1 flex flex-col gap-4">
+   997→<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col h-1/2">
+   998→<h3 class="text-headline-sm font-headline-sm text-primary mb-3 flex items-center gap-2">
+   999→<span class="material-symbols-outlined text-secondary" data-icon="database">database</span> Vector DB RAG Context
+  1000→                        </h3>
+  1001→<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">Assets retrieved to inform the forecast model.</p>
+  1002→<div class="flex-1 overflow-y-auto space-y-2 pr-2">
+  1003→<div class="border border-outline-variant rounded p-2 bg-surface flex items-start gap-3">
+  1004→<span class="material-symbols-outlined text-outline mt-0.5" data-icon="description">description</span>
+  1005→<div>
+  1006→<p class="text-code-md font-code-md text-primary">Sales_Report_2023.pdf</p>
+  1007→<p class="text-code-sm font-code-sm text-on-surface-variant mt-1">Relevance Score: 0.94</p>
+  1008→</div>
+  1009→</div>
+  1010→<div class="border border-outline-variant rounded p-2 bg-surface flex items-start gap-3">
+  1011→<span class="material-symbols-outlined text-outline mt-0.5" data-icon="description">description</span>
+  1012→<div>
+  1013→<p class="text-code-md font-code-md text-primary">Regional_Policy_v2.docx</p>
+  1014→<p class="text-code-sm font-code-sm text-on-surface-variant mt-1">Relevance Score: 0.88</p>
+  1015→</div>
+  1016→</div>
+  1017→</div>
+  1018→</section>
+  1019→<section class="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-sm flex flex-col h-1/2">
+  1020→<h3 class="text-headline-sm font-headline-sm text-primary mb-3 flex items-center gap-2">
+  1021→<span class="material-symbols-outlined text-error" data-icon="security">security</span> Data Governance
+  1022→                        </h3>
+  1023→<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">PII Masking &amp; Redaction Logs</p>
+  1024→<div class="flex-1 overflow-y-auto bg-surface border border-outline-variant rounded p-3 text-code-sm font-code-sm space-y-2">
+  1025→<div class="flex justify-between items-center pb-2 border-b border-outline-variant/50">
+  1026→<span class="text-outline-variant">Row 42</span>
+  1027→<span class="text-primary bg-surface-container-high px-1 rounded">Customer Name [REDACTED]</span>
+  1028→</div>
+  1029→<div class="flex justify-between items-center pb-2 border-b border-outline-variant/50">
+  1030→<span class="text-outline-variant">Row 89</span>
+  1031→<span class="text-primary bg-surface-container-high px-1 rounded">Email [REDACTED]</span>
+  1032→</div>
+  1033→<div class="flex justify-between items-center pb-2 border-b border-outline-variant/50">
+  1034→<span class="text-outline-variant">Row 112</span>
+  1035→<span class="text-primary bg-surface-container-high px-1 rounded">Phone [REDACTED]</span>
+  1036→</div>
+  1037→</div>
+  1038→</section>
+  1039→</div>
+  1040→<!-- Dark Mode Observability Console -->
+  1041→<div class="col-span-1 lg:col-span-2 bg-inverse-surface rounded-xl shadow-lg flex flex-col border border-outline-variant/20 relative overflow-hidden">
+  1042→<!-- Glassy header -->
+  1043→<div class="bg-primary/20 backdrop-blur-md p-3 border-b border-outline-variant/10 flex justify-between items-center z-10">
+  1044→<h3 class="text-on-tertiary text-headline-sm font-headline-sm flex items-center gap-2">
+  1045→<span class="material-symbols-outlined text-tertiary-fixed-dim" data-icon="terminal">terminal</span> Chain of Thought Execution
+  1046→                        </h3>
+  1047→<span class="text-tertiary-fixed-dim text-code-sm font-code-sm flex items-center gap-1">
+  1048→<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim animate-pulse"></span> Streaming Logs
+  1049→                        </span>
+  1050→</div>
+  1051→<div class="flex-1 p-4 log-container overflow-y-auto text-code-md font-code-md text-primary-fixed-dim space-y-3 relative z-10">
+  1052→<!-- Step 1 -->
+  1053→<div class="flex items-start gap-4">
+  1054→<div class="flex flex-col items-center mt-1">
+  1055→<div class="w-4 h-4 rounded-full border-2 border-tertiary-fixed-dim bg-inverse-surface z-10"></div>
+  1056→<div class="w-px h-full bg-outline-variant/30 absolute mt-4 -ml-[7px]"></div>
+  1057→</div>
+  1058→<div>
+  1059→<span class="text-on-tertiary font-semibold block mb-1">Intent Parsing</span>
+  1060→<span class="text-outline-variant">&gt; Parsed goal: "Forecast Sales for Q4 based on historicals and new policy."</span>
+  1061→</div>
+  1062→</div>
+  1063→<!-- Step 2 -->
+  1064→<div class="flex items-start gap-4 relative">
+  1065→<div class="flex flex-col items-center mt-1">
+  1066→<div class="w-4 h-4 rounded-full border-2 border-tertiary-fixed-dim bg-inverse-surface z-10"></div>
+  1067→<div class="w-px h-full bg-outline-variant/30 absolute mt-4 -ml-[7px]"></div>
+  1068→</div>
+  1069→<div>
+  1070→<span class="text-on-tertiary font-semibold block mb-1">RAG Retrieval</span>
+  1071→<span class="text-outline-variant">&gt; Querying Vector DB for 'Q4 Sales', 'Policy 2024'</span><br/>
+  1072→<span class="text-tertiary-fixed-dim">&gt; Found 2 highly relevant documents. Injecting context...</span>
+  1073→</div>
+  1074→</div>
+  1075→<!-- Step 3 -->
+  1076→<div class="flex items-start gap-4 relative">
+  1077→<div class="flex flex-col items-center mt-1">
+  1078→<div class="w-4 h-4 rounded-full border-2 border-tertiary-fixed-dim bg-inverse-surface z-10"></div>
+  1079→<div class="w-px h-full bg-outline-variant/30 absolute mt-4 -ml-[7px]"></div>
+  1080→</div>
+  1081→<div class="bg-primary/30 border border-outline-variant/20 p-3 rounded-DEFAULT w-full">
+  1082→<span class="text-on-tertiary font-semibold block mb-2">Model Reasoning (LLM)</span>
+  1083→<p class="text-outline-variant mb-2">1. Analyze Q3 trajectory from spreadsheet data (rows 2-400).</p>
+  1084→<p class="text-outline-variant mb-2">2. Apply 5% seasonal boost based on historical Q4 trends found in Sales_Report_2023.pdf.</p>
+  1085→<p class="text-outline-variant">3. Adjust projection down by 2% in Region B due to new compliance costs detailed in Regional_Policy_v2.docx.</p>
+  1086→</div>
+  1087→</div>
+  1088→<!-- Step 4 -->
+  1089→<div class="flex items-start gap-4 relative">
+  1090→<div class="flex flex-col items-center mt-1">
+  1091→<div class="w-4 h-4 rounded-full bg-tertiary-fixed-dim z-10 shadow-[0_0_8px_rgba(78,222,163,0.5)]"></div>
+  1092→</div>
+  1093→<div>
+  1094→<span class="text-on-tertiary font-semibold block mb-1">Action: Update Sheet</span>
+  1095→<span class="text-outline-variant">&gt; Writing projected values to columns F through H.</span><br/>
+  1096→<span class="text-tertiary-fixed-dim font-bold mt-1 block">&gt; Task Completed Successfully.</span>
+  1097→</div>
+  1098→</div>
+  1099→</div>
+  1100→<!-- Decorative subtle gradient at bottom to indicate depth -->
+  1101→<div class="absolute bottom-0 left-0 w-full h-16 bg-gradient-to-t from-inverse-surface to-transparent pointer-events-none z-20"></div>
+  1102→</div>
+  1103→</div>
+  1104→<!-- Global Action Bar -->
+  1105→<div class="mt-4 pt-4 border-t border-outline-variant flex justify-end">
+  1106→<button class="bg-error text-on-error px-6 py-3 rounded-lg text-headline-sm font-headline-sm font-semibold hover:bg-error-container hover:text-on-error-container transition-colors shadow-md flex items-center gap-2">
+  1107→<span class="material-symbols-outlined" data-icon="undo">undo</span>
+  1108→                    Undo AI Actions
+  1109→                </button>
+  1110→</div>
+  1111→</main>
+  1112→</div>
+  1113→<!-- BottomNavBar (Mobile Only) -->
+  1114→<nav class="md:hidden bg-inverse-surface text-on-tertiary fixed bottom-0 left-0 w-full z-50 flex justify-center gap-8 px-8 py-2 rounded-t-xl backdrop-blur-md bg-opacity-80 shadow-lg">
+  1115→<a class="text-outline-variant flex items-center gap-2 hover:text-tertiary-fixed transition-colors" href="#">
+  1116→<span class="material-symbols-outlined" data-icon="psychology">psychology</span>
+  1117→<span class="text-code-sm font-code-sm hidden sm:block">Traceability</span>
+  1118→</a>
+  1119→<a class="text-tertiary-fixed font-bold flex items-center gap-2 scale-98" href="#">
+  1120→<span class="material-symbols-outlined" data-icon="list_alt">list_alt</span>
+  1121→<span class="text-code-sm font-code-sm hidden sm:block">Logs</span>
+  1122→</a>
+  1123→<a class="text-outline-variant flex items-center gap-2 hover:text-tertiary-fixed transition-colors" href="#">
+  1124→<span class="material-symbols-outlined" data-icon="settings_backup_restore">settings_backup_restore</span>
+  1125→<span class="text-code-sm font-code-sm hidden sm:block">Undo AI</span>
+  1126→</a>
+  1127→</nav>
+  1128→</body></html>
