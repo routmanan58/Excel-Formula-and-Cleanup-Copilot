@@ -1,18 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import {
-  Settings,
-  HelpCircle,
-  Sparkles,
-  Table2,
-  Paintbrush,
-  X,
-  Upload,
-  Search,
-  Filter,
-  ArrowUpDown,
-  FileSpreadsheet,
+  Settings, HelpCircle, Sparkles, Table2, Paintbrush, X,
+  Upload, Search, Filter, ArrowUpDown, FileSpreadsheet,
+  Maximize2, Minimize2,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { DataGrid } from '@/components/excel-copilot/DataGrid';
@@ -24,26 +16,35 @@ import { AuthProvider } from '@/components/auth/AuthProvider';
 import { useAuthStore } from '@/lib/auth-store';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SessionBar } from '@/components/auth/AuthPortal';
+import { SettingsModal, HelpModal, FilterPopover, Toast, useToast } from '@/components/excel-copilot/Modals';
 
 // --- Data Preview Panel (right side) ---
-function DataPreviewPanel() {
-  const { processedData, fileName, stats, resetData, addMessage, setChatOpen } = useExcelCopilotStore();
+function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
+  const { processedData, fileName, stats, resetData, addMessage, setChatOpen, headers } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
   const [searchTerm, setSearchTerm] = useState('');
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
-  const { headers } = useExcelCopilotStore();
+  const [showFilter, setShowFilter] = useState(false);
+  const filterBtnRef = useRef<HTMLButtonElement>(null);
+  const [filterRect, setFilterRect] = useState<DOMRect | null>(null);
+  const { toast, showToast } = useToast();
 
   const data = processedData || [];
   const filteredData = searchTerm
-    ? data.filter((row) =>
-        Object.values(row).some((v) => String(v).toLowerCase().includes(searchTerm.toLowerCase()))
-      )
+    ? data.filter((row) => Object.values(row).some((v) => String(v).toLowerCase().includes(searchTerm.toLowerCase())))
     : data;
   const displayData = filteredData.slice(0, 50);
 
   const formatCellValue = (val: unknown): string => {
     if (val === null || val === undefined || val === '') return '';
     return String(val);
+  };
+
+  const handleFilterClick = () => {
+    if (filterBtnRef.current) {
+      setFilterRect(filterBtnRef.current.getBoundingClientRect());
+    }
+    setShowFilter(!showFilter);
   };
 
   return (
@@ -60,14 +61,40 @@ function DataPreviewPanel() {
           )}
         </div>
         <div className="flex gap-1.5">
-          <button className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors" title="Filter">
+          <button
+            ref={filterBtnRef}
+            onClick={handleFilterClick}
+            className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+            title="Filter columns"
+          >
             <Filter className="w-4 h-4" />
           </button>
-          <button className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors" title="Sort">
+          <button
+            onClick={() => {
+              // Toggle sort direction
+              showToast('Click column headers in Data Grid to sort');
+            }}
+            className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+            title="Sort"
+          >
             <ArrowUpDown className="w-4 h-4" />
+          </button>
+          <button
+            onClick={onFullscreen}
+            className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+            title="Fullscreen"
+          >
+            <Maximize2 className="w-4 h-4" />
           </button>
         </div>
       </div>
+
+      {/* Filter Popover */}
+      <FilterPopover
+        open={showFilter}
+        onClose={() => { setShowFilter(false); setFilterRect(null); }}
+        anchorRect={filterRect}
+      />
 
       {/* Upload or Grid */}
       {hasData ? (
@@ -158,6 +185,8 @@ function DataPreviewPanel() {
           <CompactUploadZone />
         </div>
       )}
+
+      <Toast message={toast} onClose={() => {}} />
     </section>
   );
 }
@@ -167,17 +196,10 @@ function CompactUploadZone() {
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [activeFileType, setActiveFileType] = useState<string>('.xlsx,.xls,.csv');
   const {
-    setFile,
-    setRawData,
-    setProcessedData,
-    setStats,
-    addMessage,
-    setProcessing,
-    resetData,
-    setFileBuffer,
-    setHeaderRowIndex,
-    setTotalRawRows,
+    setFile, setRawData, setProcessedData, setStats, addMessage,
+    setProcessing, resetData, setFileBuffer, setHeaderRowIndex, setTotalRawRows,
   } = useExcelCopilotStore();
 
   const handleFile = async (file: File) => {
@@ -190,11 +212,7 @@ function CompactUploadZone() {
 
     try {
       const res = await fetch('/api/process-file', { method: 'POST', body: formData });
-      if (!res.ok) {
-        const err = await res.json();
-        setError(err.error || 'Failed to process file');
-        return;
-      }
+      if (!res.ok) { const err = await res.json(); setError(err.error || 'Failed to process file'); return; }
       const result = await res.json();
       resetData();
       setFile(file.name, file.size, file.type);
@@ -205,17 +223,16 @@ function CompactUploadZone() {
       setFileBuffer(Array.from(new Uint8Array(arrayBuf)));
       if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
       if (result.totalRawRows) setTotalRawRows(result.totalRawRows);
-      addMessage(
-        'system',
-        `**${file.name}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`
-      );
-    } catch {
-      setError('Failed to upload. Try again.');
-    } finally {
-      setIsLoading(false);
-      setProcessing(false);
-    }
+      addMessage('system', `**${file.name}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`);
+    } catch { setError('Failed to upload. Try again.'); }
+    finally { setIsLoading(false); setProcessing(false); }
   };
+
+  const fileTypeChips = [
+    { ext: '.xlsx', accept: '.xlsx' },
+    { ext: '.xls', accept: '.xls' },
+    { ext: '.csv', accept: '.csv' },
+  ];
 
   return (
     <div className="w-full max-w-sm mx-auto text-center">
@@ -233,7 +250,7 @@ function CompactUploadZone() {
         <input
           id="compact-file-input"
           type="file"
-          accept=".xlsx,.xls,.csv"
+          accept={activeFileType}
           onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}
           className="hidden"
         />
@@ -259,19 +276,38 @@ function CompactUploadZone() {
               Drag & drop or click to browse
             </p>
           </div>
-          <div className="flex items-center gap-2 text-[10px] text-[oklch(0.50_0.01_250)]">
-            <span className="px-2 py-0.5 rounded bg-[oklch(0.18_0.03_250)] font-mono">.xlsx</span>
-            <span className="px-2 py-0.5 rounded bg-[oklch(0.18_0.03_250)] font-mono">.xls</span>
-            <span className="px-2 py-0.5 rounded bg-[oklch(0.18_0.03_250)] font-mono">.csv</span>
+          {/* File type chips - clicking filters the file picker */}
+          <div className="flex items-center gap-2 text-[10px]">
+            {fileTypeChips.map((chip) => (
+              <button
+                key={chip.ext}
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveFileType(chip.accept);
+                  // Trigger file input with this filter
+                  const input = document.getElementById('compact-file-input') as HTMLInputElement;
+                  if (input) {
+                    input.accept = chip.accept;
+                    input.click();
+                  }
+                }}
+                className={`px-2 py-0.5 rounded font-mono transition-all ${
+                  activeFileType === chip.accept
+                    ? 'bg-[oklch(0.75_0.18_195/0.15)] text-[oklch(0.75_0.18_195)] border border-[oklch(0.75_0.18_195/0.3)]'
+                    : 'bg-[oklch(0.18_0.03_250)] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.70_0.02_250)]'
+                }`}
+              >
+                {chip.ext}
+              </button>
+            ))}
           </div>
         </motion.div>
       </div>
       <AnimatePresence>
         {error && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
             className="mt-3 p-2.5 rounded-lg bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] flex items-center gap-2 text-xs"
           >
             <X className="w-3.5 h-3.5 text-[oklch(0.65_0.22_25)]" />
@@ -285,16 +321,22 @@ function CompactUploadZone() {
 
 // --- Main App ---
 const MAIN_TABS = ['Chat', 'Data Grid', 'Cleaning Hub'] as const;
-
 type MainTab = typeof MAIN_TABS[number];
 
 function ExcelCopilotApp() {
   const [activeTab, setActiveTab] = useState<MainTab>('Chat');
+  const [showSettings, setShowSettings] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const { processedData, isProcessing } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
 
+  const toggleFullscreen = useCallback(() => {
+    setIsFullscreen(prev => !prev);
+  }, []);
+
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden">
+    <div className={`h-screen w-screen flex flex-col overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[80]' : ''}`}>
       {/* Ambient Background Effects */}
       <div className="fixed inset-0 pointer-events-none z-0">
         <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-[oklch(0.75_0.18_195/0.03)] blur-[120px]" />
@@ -305,8 +347,8 @@ function ExcelCopilotApp() {
       <nav className="md:hidden flex justify-between items-center w-full px-4 h-14 bg-[oklch(0.10_0.015_250/0.8)] backdrop-blur-xl border-b border-[oklch(0.25_0.03_250/0.3)] z-50">
         <span className="text-lg font-bold ai-gradient-text tracking-tight">Excel Copilot</span>
         <div className="flex gap-4">
-          <button className="text-[oklch(0.75_0.18_195)]"><Settings className="w-5 h-5" /></button>
-          <button className="text-[oklch(0.75_0.18_195)]"><HelpCircle className="w-5 h-5" /></button>
+          <button onClick={() => setShowSettings(true)} className="text-[oklch(0.75_0.18_195)]"><Settings className="w-5 h-5" /></button>
+          <button onClick={() => setShowHelp(true)} className="text-[oklch(0.75_0.18_195)]"><HelpCircle className="w-5 h-5" /></button>
         </div>
       </nav>
 
@@ -330,10 +372,24 @@ function ExcelCopilotApp() {
       </div>
 
       {/* Desktop Sidebar */}
-      <AppSidebar />
+      <AppSidebar onOpenSettings={() => setShowSettings(true)} />
 
-      {/* Main Content Area — offset by sidebar width on desktop */}
-      <main className="flex-1 flex flex-col relative md:ml-[300px] h-full overflow-hidden z-10">
+      {/* Fullscreen overlay exit button */}
+      <AnimatePresence>
+        {isFullscreen && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
+            onClick={toggleFullscreen}
+            className="fixed top-4 right-4 z-[85] p-2 rounded-lg glass-panel text-[oklch(0.70_0.02_250)] hover:text-white transition-colors"
+            title="Exit fullscreen"
+          >
+            <Minimize2 className="w-5 h-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content Area */}
+      <main className={`flex-1 flex flex-col relative ${isFullscreen ? '' : 'md:ml-[300px]'} h-full overflow-hidden z-10`}>
         {/* Desktop Top Tab Bar */}
         <nav className="hidden md:flex justify-between items-center w-full px-6 h-14 bg-[oklch(0.10_0.015_250/0.8)] backdrop-blur-xl border-b border-[oklch(0.25_0.03_250/0.3)] z-30">
           <div className="flex gap-8 h-full items-center">
@@ -352,30 +408,38 @@ function ExcelCopilotApp() {
             ))}
           </div>
           <div className="flex items-center gap-3">
-            <button className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors">
+            <button
+              onClick={() => setShowSettings(true)}
+              className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+              title="Settings"
+            >
               <Settings className="w-5 h-5" />
             </button>
-            <button className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors">
+            <button
+              onClick={() => setShowHelp(true)}
+              className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+              title="Help"
+            >
               <HelpCircle className="w-5 h-5" />
             </button>
-            <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-[oklch(0.80_0.18_85)] pulse-cyan' : 'bg-[oklch(0.65_0.15_160)]'}`} />
+            <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-[oklch(0.80_0.18_85)] pulse-cyan' : 'bg-[oklch(0.65_0.15_160)]'}`} title={isProcessing ? 'Processing...' : 'Ready'} />
             <SessionBar />
           </div>
         </nav>
 
-        {/* Formula Bar (when data loaded, only on Data Grid tab) */}
+        {/* Formula Bar */}
         {hasData && activeTab === 'Data Grid' && <FormulaBar />}
 
-        {/* Split View: Chat & Data */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-          {/* Chat Section — LEFT, takes 55% on desktop */}
-          <section className="flex-[1.2] flex flex-col h-full border-r border-[oklch(0.25_0.03_250/0.3)] relative glass-panel">
+        {/* Split View */}
+        <div className={`flex-1 flex flex-col lg:flex-row overflow-hidden ${isFullscreen ? 'bg-[oklch(0.08_0.01_250)]' : ''}`}>
+          {/* Chat Section */}
+          <section className={`flex-[1.2] flex flex-col h-full border-r border-[oklch(0.25_0.03_250/0.3)] relative glass-panel ${isFullscreen ? 'hidden lg:flex' : ''}`}>
             <ChatPanel />
           </section>
 
-          {/* Data Preview Section — RIGHT, takes 45% on desktop */}
+          {/* Data Section */}
           {activeTab === 'Chat' && (
-            <DataPreviewPanel />
+            <DataPreviewPanel onFullscreen={toggleFullscreen} />
           )}
           {activeTab === 'Data Grid' && hasData && (
             <section className="flex-1 h-full flex flex-col overflow-hidden">
@@ -384,7 +448,7 @@ function ExcelCopilotApp() {
           )}
           {activeTab === 'Data Grid' && !hasData && (
             <section className="flex-1 h-full flex flex-col overflow-hidden">
-              <DataPreviewPanel />
+              <DataPreviewPanel onFullscreen={toggleFullscreen} />
             </section>
           )}
           {activeTab === 'Cleaning Hub' && (
@@ -394,11 +458,15 @@ function ExcelCopilotApp() {
           )}
         </div>
       </main>
+
+      {/* Global Modals */}
+      <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
+      <HelpModal open={showHelp} onClose={() => setShowHelp(false)} />
     </div>
   );
 }
 
-// --- Cleaning Hub Panel (placeholder) ---
+// --- Cleaning Hub Panel ---
 function CleaningHubPanel() {
   const { processedData, cleanupHistory, addMessage, setChatOpen } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
@@ -447,7 +515,6 @@ function CleaningHubPanel() {
         </div>
       )}
 
-      {/* Recent Actions */}
       {cleanupHistory.length > 0 && (
         <div className="mt-8">
           <h3 className="text-[10px] font-bold text-[oklch(0.50_0.01_250)] uppercase tracking-wider mb-3">Recent Actions</h3>

@@ -2,34 +2,16 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  Send,
-  Bot,
-  User,
-  Sparkles,
-  Copy,
-  Check,
-  Trash2,
-  FunctionSquare,
-  Paintbrush,
-  BarChart3,
-  Zap,
-  Shield,
-  RotateCcw,
-  ArrowRight,
-  Database,
-  Eye,
-  Trash,
-  Calendar,
-  Columns3,
-  Table2,
-  TrendingUp,
-  Plus,
+  Send, Bot, User, Sparkles, Copy, Check, Trash2,
+  FunctionSquare, Paintbrush, BarChart3, Zap, Shield,
+  RotateCcw, ArrowRight, Database, Eye, Trash,
+  Calendar, Columns3, Table2, TrendingUp, Plus, Upload,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
 import ReactMarkdown from 'react-markdown';
 
-function CodeBlock({ code, language }: { code: string; language: string }) {
+function CodeBlock({ code, language, onApply }: { code: string; language: string; onApply?: () => void }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -54,13 +36,36 @@ function CodeBlock({ code, language }: { code: string; language: string }) {
       <div className="p-4 overflow-x-auto scrollbar-thin">
         <code className="text-xs font-mono text-[oklch(0.90_0.01_250)] leading-relaxed whitespace-pre">{code}</code>
       </div>
+      {onApply && (
+        <div className="px-4 py-2 border-t border-[oklch(0.25_0.03_250/0.3)] flex justify-end">
+          <button
+            onClick={onApply}
+            className="px-3 py-1.5 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.80_0.18_195)] hover:shadow-[0_0_15px_oklch(0.75_0.18_195/0.3)] transition-all flex items-center gap-2"
+          >
+            <Zap className="w-3.5 h-3.5" />
+            <span>Apply</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
 
-function MessageBubble({ message }: { message: { role: string; content: string; timestamp: Date } }) {
+function MessageBubble({ message, onApplyCode }: { message: { role: string; content: string; timestamp: Date }; onApplyCode?: (code: string) => void }) {
   const isUser = message.role === 'user';
   const isSystem = message.role === 'system';
+
+  // Extract code blocks for the Apply button
+  const codeBlockRegex = /```(\w*)\n?([\s\S]*?)```/g;
+  const codeBlocks: { language: string; code: string }[] = [];
+  let match;
+  while ((match = codeBlockRegex.exec(message.content)) !== null) {
+    codeBlocks.push({ language: match[1] || 'text', code: match[2].trim() });
+  }
+
+  const handleApplyCode = (code: string) => {
+    if (onApplyCode) onApplyCode(code);
+  };
 
   return (
     <motion.div
@@ -112,7 +117,8 @@ function MessageBubble({ message }: { message: { role: string; content: string; 
                   );
                 }
                 const lang = className?.replace('language-', '') || 'text';
-                return <CodeBlock code={String(children).replace(/^\n|\n$/g, '')} language={lang} />;
+                const codeText = String(children).replace(/^\n|\n$/g, '');
+                return <CodeBlock code={codeText} language={lang} onApply={() => handleApplyCode(codeText)} />;
               },
               pre: ({ children }) => <>{children}</>,
               ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-0.5 text-[oklch(0.80_0.01_250)]">{children}</ul>,
@@ -145,13 +151,20 @@ function MessageBubble({ message }: { message: { role: string; content: string; 
           </ReactMarkdown>
         </div>
 
-        {!isUser && !isSystem && message.content.includes('```') && (
+        {/* Copy/Apply buttons for messages with code blocks */}
+        {!isUser && !isSystem && codeBlocks.length > 0 && (
           <div className="relative z-10 flex gap-3 mt-3 pt-3 border-t border-[oklch(0.25_0.03_250/0.3)]">
-            <button className="px-3 py-1.5 bg-[oklch(0.18_0.03_250)] border border-[oklch(0.25_0.03_250/0.4)] rounded-lg text-xs text-[oklch(0.85_0.01_250)] hover:bg-[oklch(0.14_0.02_250)] hover:border-[oklch(0.75_0.18_195/0.3)] transition-colors flex items-center gap-2 shadow-sm">
+            <button
+              onClick={() => navigator.clipboard.writeText(codeBlocks[0].code)}
+              className="px-3 py-1.5 bg-[oklch(0.18_0.03_250)] border border-[oklch(0.25_0.03_250/0.4)] rounded-lg text-xs text-[oklch(0.85_0.01_250)] hover:bg-[oklch(0.14_0.02_250)] hover:border-[oklch(0.75_0.18_195/0.3)] transition-colors flex items-center gap-2 shadow-sm"
+            >
               <Copy className="w-3.5 h-3.5 text-[oklch(0.75_0.18_195)]" />
               <span>Copy</span>
             </button>
-            <button className="px-3 py-1.5 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.80_0.18_195)] hover:shadow-[0_0_15px_oklch(0.75_0.18_195/0.3)] transition-all shadow-sm flex items-center gap-2">
+            <button
+              onClick={() => handleApplyCode(codeBlocks[0].code)}
+              className="px-3 py-1.5 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.80_0.18_195)] hover:shadow-[0_0_15px_oklch(0.75_0.18_195/0.3)] transition-all shadow-sm flex items-center gap-2"
+            >
               <Zap className="w-3.5 h-3.5" />
               <span>Apply</span>
             </button>
@@ -184,20 +197,12 @@ const QUICK_START_NO_DATA = [
 export function ChatPanel() {
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const {
-    messages,
-    addMessage,
-    setTyping,
-    isTyping,
-    stats,
-    headers,
-    processedData,
-    clearMessages,
-    cleanupHistory,
-    rawData,
-    setProcessedData,
-    addCleanupAction,
-    addChainLog,
+    messages, addMessage, setTyping, isTyping, stats, headers,
+    processedData, clearMessages, cleanupHistory, rawData,
+    setProcessedData, addCleanupAction, addChainLog, setFile, setRawData,
+    setStats, setFileBuffer, setHeaderRowIndex, setTotalRawRows, resetData,
   } = useExcelCopilotStore();
 
   const hasData = processedData !== null && processedData.length > 0;
@@ -208,10 +213,22 @@ export function ChatPanel() {
     }
   }, [messages, isTyping]);
 
+  // Ctrl+K to focus input
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        const inputEl = document.getElementById('chat-input') as HTMLInputElement | null;
+    if (inputEl) inputEl.focus();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
   const sendMessage = useCallback(async (text: string) => {
     if (!text.trim()) return;
     setInput('');
-
     addMessage('user', text);
     setTyping(true);
     addChainLog('Intent Parsing', `> Parsed: "${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}"`);
@@ -232,6 +249,28 @@ export function ChatPanel() {
       } else {
         addMessage('assistant', data.response);
         addChainLog('Response Generated', `> Delivered ${data.response.length} characters`, 'success');
+
+        // If the response suggests a cleanup operation, auto-apply it
+        if (data.operation && processedData) {
+          try {
+            const cleanupRes = await fetch('/api/apply-cleanup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: processedData, operation: data.operation, options: data.options || {} }),
+            });
+            if (cleanupRes.ok) {
+              const result = await cleanupRes.json();
+              setProcessedData(result.data);
+              addCleanupAction({
+                type: data.operation,
+                label: data.operationLabel || data.operation,
+                description: `Applied ${data.operation} to dataset`,
+                affectedRows: result.affectedRows,
+              });
+              addMessage('system', `**Applied:** ${data.operationLabel || data.operation} — ${result.affectedRows} rows affected.`);
+            }
+          } catch { /* silent */ }
+        }
       }
     } catch (err) {
       const errorMsg = 'Failed to get a response. Please check your connection and try again.';
@@ -240,7 +279,7 @@ export function ChatPanel() {
     } finally {
       setTyping(false);
     }
-  }, [addMessage, setTyping, stats, headers, addChainLog]);
+  }, [addMessage, setTyping, stats, headers, addChainLog, processedData, setProcessedData, addCleanupAction]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -264,8 +303,103 @@ export function ChatPanel() {
     }
   };
 
+  // Plus button: open file upload
+  const handlePlusClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    e.target.value = '';
+
+    const formData = new FormData();
+    formData.append('file', f);
+    setTyping(true);
+    try {
+      const res = await fetch('/api/process-file', { method: 'POST', body: formData });
+      if (!res.ok) { addMessage('system', 'Failed to process file.'); setTyping(false); return; }
+      const result = await res.json();
+      resetData();
+      setFile(f.name, f.size, f.type);
+      setRawData(result.data, result.headers);
+      setProcessedData(result.data);
+      setStats(result.stats);
+      const arrayBuf = await f.arrayBuffer();
+      setFileBuffer(Array.from(new Uint8Array(arrayBuf)));
+      if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
+      if (result.totalRawRows) setTotalRawRows(result.totalRawRows);
+      addMessage('system', `**${f.name}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`);
+    } catch {
+      addMessage('system', 'Failed to upload file. Please try again.');
+    } finally {
+      setTyping(false);
+    }
+  };
+
+  // Apply code: extract formula or operation and apply
+  const handleApplyCode = async (code: string) => {
+    if (!processedData) {
+      addMessage('system', 'No data loaded. Upload a file first.');
+      return;
+    }
+
+    // Try to detect if it's a cleanup operation
+    const lowerCode = code.toLowerCase();
+    let operation = '';
+    let options: Record<string, unknown> = {};
+    let label = '';
+
+    if (lowerCode.includes('trim') && lowerCode.includes('whitespace')) {
+      operation = 'trim_whitespace'; label = 'Trim Whitespace';
+    } else if (lowerCode.includes('remove') && lowerCode.includes('duplicate')) {
+      operation = 'remove_duplicates'; label = 'Remove Duplicates';
+    } else if (lowerCode.includes('uppercase')) {
+      operation = 'uppercase'; label = 'Convert to Uppercase';
+    } else if (lowerCode.includes('lowercase')) {
+      operation = 'lowercase'; label = 'Convert to Lowercase';
+    } else if (lowerCode.includes('title') && lowerCode.includes('case')) {
+      operation = 'titlecase'; label = 'Convert to Title Case';
+    } else if (lowerCode.includes('remove') && lowerCode.includes('empty')) {
+      operation = 'remove_empty_rows'; label = 'Remove Empty Rows';
+    } else if (lowerCode.includes('non-printable')) {
+      operation = 'remove_non_printable'; label = 'Remove Non-Printable Characters';
+    }
+
+    if (operation) {
+      setTyping(true);
+      addMessage('user', `Apply: ${label}`);
+      try {
+        const res = await fetch('/api/apply-cleanup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: processedData, operation, options }),
+        });
+        if (res.ok) {
+          const result = await res.json();
+          setProcessedData(result.data);
+          addCleanupAction({ type: operation, label, description: `Applied ${label}`, affectedRows: result.affectedRows });
+          addMessage('assistant', `**${label}** applied successfully. **${result.affectedRows} rows** affected.`);
+        } else {
+          addMessage('system', `Failed to apply operation: ${label}`);
+        }
+      } catch {
+        addMessage('system', `Network error applying: ${label}`);
+      } finally {
+        setTyping(false);
+      }
+    } else {
+      // For formulas or unrecognized code, copy to clipboard and show info
+      await navigator.clipboard.writeText(code);
+      addMessage('system', `Code copied to clipboard. Paste it into Excel to use the formula.`);
+    }
+  };
+
   return (
     <div className="flex flex-col h-full relative">
+      {/* Hidden file input for Plus button */}
+      <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
+
       {/* ===== Messages Area ===== */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-6 space-y-6 pb-28 lg:pb-6">
 
@@ -306,17 +440,10 @@ export function ChatPanel() {
                       whileHover={{ scale: 1.03 }}
                       whileTap={{ scale: 0.97 }}
                       className="flex flex-col items-center gap-2 p-4 rounded-xl text-left transition-all group cursor-pointer bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.2)]"
-                      onMouseEnter={(e) => {
-                        (e.currentTarget as HTMLElement).style.background = 'oklch(0.18 0.03 250 / 0.8)';
-                      }}
-                      onMouseLeave={(e) => {
-                        (e.currentTarget as HTMLElement).style.background = 'oklch(0.10 0.015 250 / 0.6)';
-                      }}
+                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'oklch(0.18 0.03 250 / 0.8)'; }}
+                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'oklch(0.10 0.015 250 / 0.6)'; }}
                     >
-                      <div
-                        className="w-10 h-10 rounded-lg flex items-center justify-center"
-                        style={{ background: tile.color.replace(')', ' / 0.12)') }}
-                      >
+                      <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: tile.color.replace(')', ' / 0.12)') }}>
                         <Icon className="w-5 h-5" style={{ color: tile.color }} />
                       </div>
                       <span className="text-xs font-semibold text-[oklch(0.85_0.01_250)] group-hover:text-white transition-colors leading-tight text-center">
@@ -365,17 +492,12 @@ export function ChatPanel() {
         )}
 
         {messages.map((msg) => (
-          <MessageBubble key={msg.id} message={msg} />
+          <MessageBubble key={msg.id} message={msg} onApplyCode={handleApplyCode} />
         ))}
 
         <AnimatePresence>
           {isTyping && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="flex gap-3"
-            >
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="flex gap-3">
               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[oklch(0.75_0.18_195/0.2)] to-[oklch(0.65_0.15_180/0.2)] flex items-center justify-center shrink-0 border border-[oklch(0.25_0.03_250/0.3)] opacity-50">
                 <Bot className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
               </div>
@@ -389,12 +511,11 @@ export function ChatPanel() {
         </AnimatePresence>
       </div>
 
+      {/* Action bar when data is loaded and has messages */}
       <AnimatePresence>
         {hasData && messages.length > 0 && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
+            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="shrink-0 overflow-hidden border-t border-[oklch(0.20_0.02_250/0.4)]"
           >
@@ -419,16 +540,23 @@ export function ChatPanel() {
         )}
       </AnimatePresence>
 
+      {/* Input Bar */}
       <div className="lg:relative absolute bottom-0 left-0 right-0 z-20 p-6 pt-0 lg:p-0 lg:pt-0">
         <div className="max-w-3xl mx-auto">
           <div className="relative flex items-center gap-2 rounded-2xl glass-panel p-2 transition-all focus-within:cyan-border-glow group hover:border-[oklch(0.75_0.18_195/0.3)]">
             <div className="absolute inset-0 shadow-[0_0_15px_oklch(0.75_0.18_195/0.08)] group-hover:shadow-[0_0_20px_oklch(0.75_0.18_195/0.15)] transition-shadow pointer-events-none rounded-2xl" />
 
-            <button className="p-2 text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors relative z-10">
+            {/* Plus button - opens file upload */}
+            <button
+              onClick={handlePlusClick}
+              className="p-2 text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors relative z-10"
+              title="Upload file"
+            >
               <Plus className="w-5 h-5" />
             </button>
 
             <input
+              id="chat-input"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
