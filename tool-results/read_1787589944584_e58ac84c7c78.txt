@@ -1,0 +1,639 @@
+     1→'use client';
+     2→
+     3→import { useState, useRef, useEffect, useCallback } from 'react';
+     4→import {
+     5→  Send,
+     6→  Bot,
+     7→  User,
+     8→  Sparkles,
+     9→  Copy,
+    10→  Check,
+    11→  Trash2,
+    12→  FunctionSquare,
+    13→  Paintbrush,
+    14→  BarChart3,
+    15→  Zap,
+    16→  X,
+    17→  Minimize2,
+    18→  Maximize2,
+    19→  ChevronDown,
+    20→  ChevronRight,
+    21→  Lightbulb,
+    22→  Wand2,
+    23→  Shield,
+    24→  RotateCcw,
+    25→  MessageSquare,
+    26→  Database,
+    27→  ArrowRight,
+    28→  Eye,
+    29→  Trash,
+    30→  Calendar,
+    31→  Columns3,
+    32→  Table2,
+    33→  TrendingUp,
+    34→  FileText,
+    35→  Search,
+    36→  Filter,
+    37→  GitCompare,
+    38→} from 'lucide-react';
+    39→import { useExcelCopilotStore } from '@/lib/store';
+    40→import { motion, AnimatePresence } from 'framer-motion';
+    41→import ReactMarkdown from 'react-markdown';
+    42→
+    43→function CodeBlock({ code, language }: { code: string; language: string }) {
+    44→  const [copied, setCopied] = useState(false);
+    45→
+    46→  const handleCopy = async () => {
+    47→    await navigator.clipboard.writeText(code);
+    48→    setCopied(true);
+    49→    setTimeout(() => setCopied(false), 2000);
+    50→  };
+    51→
+    52→  return (
+    53→    <div className="relative group my-3 rounded-xl overflow-hidden border border-[oklch(0.25_0.03_250)]">
+    54→      <div className="flex items-center justify-between px-4 py-2 bg-[oklch(0.12_0.015_250)] border-b border-[oklch(0.25_0.03_250)]">
+    55→        <span className="text-[10px] font-mono font-medium text-[oklch(0.75_0.18_195)] uppercase tracking-wider">{language}</span>
+    56→        <button
+    57→          onClick={handleCopy}
+    58→          className="flex items-center gap-1 text-[10px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+    59→        >
+    60→          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+    61→          {copied ? 'Copied' : 'Copy'}
+    62→        </button>
+    63→      </div>
+    64→      <pre className="p-4 overflow-x-auto scrollbar-thin text-xs leading-relaxed">
+    65→        <code className="text-[oklch(0.85_0.01_250)] font-mono">{code}</code>
+    66→      </pre>
+    67→    </div>
+    68→  );
+    69→}
+    70→
+    71→function MessageBubble({ message }: { message: { role: string; content: string; timestamp: Date } }) {
+    72→  const isUser = message.role === 'user';
+    73→  const isSystem = message.role === 'system';
+    74→
+    75→  return (
+    76→    <motion.div
+    77→      initial={{ opacity: 0, y: 10 }}
+    78→      animate={{ opacity: 1, y: 0 }}
+    79→      transition={{ duration: 0.3 }}
+    80→      className={`flex gap-3 ${isUser ? 'flex-row-reverse' : ''}`}
+    81→    >
+    82→      <div
+    83→        className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+    84→          isUser
+    85→            ? 'bg-[oklch(0.75_0.18_195/0.15)]'
+    86→            : isSystem
+    87→            ? 'bg-[oklch(0.65_0.22_25/0.15)]'
+    88→            : 'bg-[oklch(0.75_0.18_195/0.2)]'
+    89→        }`}
+    90→      >
+    91→        {isUser ? (
+    92→          <User className="w-3.5 h-3.5 text-[oklch(0.75_0.18_195)]" />
+    93→        ) : isSystem ? (
+    94→          <Shield className="w-3.5 h-3.5 text-[oklch(0.65_0.22_25)]" />
+    95→        ) : (
+    96→          <Bot className="w-3.5 h-3.5 text-[oklch(0.75_0.18_195)]" />
+    97→        )}
+    98→      </div>
+    99→
+   100→      <div
+   101→        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+   102→          isUser
+   103→            ? 'bg-[oklch(0.75_0.18_195/0.12)] text-[oklch(0.95_0.01_250)] border border-[oklch(0.75_0.18_195/0.15)]'
+   104→            : isSystem
+   105→            ? 'bg-[oklch(0.65_0.22_25/0.08)] text-[oklch(0.85_0.01_250)] border border-[oklch(0.65_0.22_25/0.12)]'
+   106→            : 'glass-panel-light text-[oklch(0.90_0.01_250)]'
+   107→        }`}
+   108→      >
+   109→        <ReactMarkdown
+   110→          components={{
+   111→            h1: ({ children }) => <h1 className="text-lg font-bold text-white mb-2">{children}</h1>,
+   112→            h2: ({ children }) => <h2 className="text-base font-bold text-[oklch(0.75_0.18_195)] mt-3 mb-1.5">{children}</h2>,
+   113→            h3: ({ children }) => <h3 className="text-sm font-semibold text-white mt-2 mb-1">{children}</h3>,
+   114→            p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+   115→            strong: ({ children }) => <strong className="text-white font-semibold">{children}</strong>,
+   116→            code: ({ className, children }) => {
+   117→              const isInline = !className;
+   118→              if (isInline) {
+   119→                return (
+   120→                  <code className="px-1.5 py-0.5 rounded-md bg-[oklch(0.22_0.04_250)] text-[oklch(0.75_0.18_195)] text-xs font-mono">
+   121→                    {children}
+   122→                  </code>
+   123→                );
+   124→              }
+   125→              const lang = className?.replace('language-', '') || 'text';
+   126→              return <CodeBlock code={String(children).replace(/^\n|\n$/g, '')} language={lang} />;
+   127→            },
+   128→            pre: ({ children }) => <>{children}</>,
+   129→            ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-0.5 text-[oklch(0.80_0.01_250)]">{children}</ul>,
+   130→            ol: ({ children }) => <ol className="list-decimal list-inside mb-2 space-y-0.5 text-[oklch(0.80_0.01_250)]">{children}</ol>,
+   131→            li: ({ children }) => <li className="text-sm">{children}</li>,
+   132→            table: ({ children }) => (
+   133→              <div className="overflow-x-auto my-2 rounded-lg border border-[oklch(0.25_0.03_250)]">
+   134→                <table className="w-full text-xs">{children}</table>
+   135→              </div>
+   136→            ),
+   137→            th: ({ children }) => (
+   138→              <th className="px-3 py-1.5 text-left bg-[oklch(0.14_0.02_250)] text-[oklch(0.75_0.18_195)] font-medium border-b border-r border-[oklch(0.25_0.03_250)] whitespace-nowrap">
+   139→                {children}
+   140→              </th>
+   141→            ),
+   142→            td: ({ children }) => (
+   143→              <td className="px-3 py-1.5 border-b border-r border-[oklch(0.20_0.02_250)] whitespace-nowrap text-[oklch(0.80_0.01_250)]">
+   144→                {children}
+   145→              </td>
+   146→            ),
+   147→            blockquote: ({ children }) => (
+   148→              <blockquote className="pl-3 border-l-2 border-[oklch(0.75_0.18_195/0.3)] text-[oklch(0.60_0.01_250)] italic my-2">
+   149→                {children}
+   150→              </blockquote>
+   151→            ),
+   152→            hr: () => <hr className="border-[oklch(0.25_0.03_250)] my-3" />,
+   153→          }}
+   154→        >
+   155→          {message.content}
+   156→        </ReactMarkdown>
+   157→      </div>
+   158→    </motion.div>
+   159→  );
+   160→}
+   161→
+   162→// User-friendly quick action tiles for the welcome screen
+   163→const QUICK_TILES = [
+   164→  {
+   165→    id: 'summarize',
+   166→    label: 'Summarize Data',
+   167→    desc: 'Get a full overview of your dataset',
+   168→    icon: Database,
+   169→    color: 'oklch(0.75 0.18 195)',
+   170→    prompt: 'Summarize my data',
+   171→    needsData: true,
+   172→  },
+   173→  {
+   174→    id: 'formulas',
+   175→    label: 'Write Formulas',
+   176→    desc: 'VLOOKUP, IF, SUMIF & more',
+   177→    icon: FunctionSquare,
+   178→    color: 'oklch(0.65 0.15 180)',
+   179→    prompt: 'Generate a VLOOKUP',
+   180→    needsData: true,
+   181→  },
+   182→  {
+   183→    id: 'cleanup',
+   184→    label: 'Clean Up Data',
+   185→    desc: 'Fix formats, trim, deduplicate',
+   186→    icon: Paintbrush,
+   187→    color: 'oklch(0.80 0.12 80)',
+   188→    prompt: 'Clean the data',
+   189→    needsData: true,
+   190→  },
+   191→  {
+   192→    id: 'anomalies',
+   193→    label: 'Find Issues',
+   194→    desc: 'Detect outliers & anomalies',
+   195→    icon: Eye,
+   196→    color: 'oklch(0.70 0.15 200)',
+   197→    prompt: 'Detect anomalies',
+   198→    needsData: true,
+   199→  },
+   200→  {
+   201→    id: 'duplicates',
+   202→    label: 'Remove Duplicates',
+   203→    desc: 'Find & handle duplicate rows',
+   204→    icon: Trash,
+   205→    color: 'oklch(0.65 0.22 25)',
+   206→    prompt: 'Find duplicates',
+   207→    needsData: true,
+   208→  },
+   209→  {
+   210→    id: 'dates',
+   211→    label: 'Fix Dates',
+   212→    desc: 'Standardize date formats',
+   213→    icon: Calendar,
+   214→    color: 'oklch(0.75 0.15 300)',
+   215→    prompt: 'Fix date formats',
+   216→    needsData: true,
+   217→  },
+   218→  {
+   219→    id: 'transform',
+   220→    label: 'Transform Text',
+   221→    desc: 'Split, extract & combine',
+   222→    icon: Columns3,
+   223→    color: 'oklch(0.70 0.12 160)',
+   224→    prompt: 'Extract text from column',
+   225→    needsData: true,
+   226→  },
+   227→  {
+   228→    id: 'scenario',
+   229→    label: 'What-If Analysis',
+   230→    desc: 'Projections & forecasting',
+   231→    icon: TrendingUp,
+   232→    color: 'oklch(0.60 0.18 250)',
+   233→    prompt: 'Scenario analysis',
+   234→    needsData: true,
+   235→  },
+   236→];
+   237→
+   238→// Category-based expandable actions for after first message
+   239→const ACTION_CATEGORIES = [
+   240→  {
+   241→    category: 'Analysis',
+   242→    icon: BarChart3,
+   243→    color: 'oklch(0.75 0.18 195)',
+   244→    actions: [
+   245→      { label: 'Summarize my data', prompt: 'Summarize my data' },
+   246→      { label: 'Detect anomalies', prompt: 'Detect anomalies' },
+   247→      { label: 'Data quality report', prompt: 'Data quality report' },
+   248→      { label: 'Compare columns', prompt: 'Compare columns' },
+   249→    ],
+   250→  },
+   251→  {
+   252→    category: 'Formulas',
+   253→    icon: FunctionSquare,
+   254→    color: 'oklch(0.65 0.15 180)',
+   255→    actions: [
+   256→      { label: 'VLOOKUP formula', prompt: 'Generate a VLOOKUP' },
+   257→      { label: 'SUMIF formula', prompt: 'Create SUMIF formula' },
+   258→      { label: 'IF condition', prompt: 'Write IF condition' },
+   259→      { label: 'XLOOKUP tutorial', prompt: 'How does XLOOKUP work?' },
+   260→    ],
+   261→  },
+   262→  {
+   263→    category: 'Cleanup',
+   264→    icon: Paintbrush,
+   265→    color: 'oklch(0.80 0.12 80)',
+   266→    actions: [
+   267→      { label: 'Full cleanup plan', prompt: 'Clean the data' },
+   268→      { label: 'Fix dates', prompt: 'Fix date formats' },
+   269→      { label: 'Standardize text', prompt: 'Standardize text' },
+   270→      { label: 'Remove duplicates', prompt: 'Find duplicates' },
+   271→    ],
+   272→  },
+   273→  {
+   274→    category: 'Transform',
+   275→    icon: Wand2,
+   276→    color: 'oklch(0.70 0.15 200)',
+   277→    actions: [
+   278→      { label: 'Extract text', prompt: 'Extract text from column' },
+   279→      { label: 'Split columns', prompt: 'Split text into columns' },
+   280→      { label: 'Scenario analysis', prompt: 'Scenario analysis' },
+   281→    ],
+   282→  },
+   283→];
+   284→
+   285→export function ChatPanel() {
+   286→  const [input, setInput] = useState('');
+   287→  const [expandedCat, setExpandedCat] = useState<string | null>(null);
+   288→  const [isMinimized, setIsMinimized] = useState(false);
+   289→  const scrollRef = useRef<HTMLDivElement>(null);
+   290→  const {
+   291→    messages,
+   292→    addMessage,
+   293→    setTyping,
+   294→    isTyping,
+   295→    stats,
+   296→    headers,
+   297→    processedData,
+   298→    clearMessages,
+   299→    chatOpen,
+   300→    setChatOpen,
+   301→    cleanupHistory,
+   302→    rawData,
+   303→    setProcessedData,
+   304→    addCleanupAction,
+   305→    addChainLog,
+   306→  } = useExcelCopilotStore();
+   307→
+   308→  const hasData = processedData !== null && processedData.length > 0;
+   309→
+   310→  useEffect(() => {
+   311→    if (scrollRef.current) {
+   312→      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+   313→    }
+   314→  }, [messages, isTyping]);
+   315→
+   316→  const sendMessage = useCallback(async (text: string) => {
+   317→    if (!text.trim()) return;
+   318→    setInput('');
+   319→    setExpandedCat(null);
+   320→
+   321→    addMessage('user', text);
+   322→    setTyping(true);
+   323→
+   324→    addChainLog('Intent Parsing', `> Parsed: "${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}"`);
+   325→
+   326→    try {
+   327→      const res = await fetch('/api/copilot-chat', {
+   328→        method: 'POST',
+   329→        headers: { 'Content-Type': 'application/json' },
+   330→        body: JSON.stringify({ message: text, stats, headers }),
+   331→      });
+   332→
+   333→      if (!res.ok) {
+   334→        throw new Error(`HTTP ${res.status}`);
+   335→      }
+   336→
+   337→      const data = await res.json();
+   338→      if (data.error) {
+   339→        addMessage('system', `Error: ${data.error}`);
+   340→        addChainLog('Error', `> ${data.error}`, 'error');
+   341→      } else {
+   342→        addMessage('assistant', data.response);
+   343→        addChainLog('Response Generated', `> Delivered ${data.response.length} characters`, 'success');
+   344→      }
+   345→    } catch (err) {
+   346→      const errorMsg = 'Failed to get a response. Please check your connection and try again.';
+   347→      addMessage('system', errorMsg);
+   348→      addChainLog('Network Error', `> ${errorMsg}`, 'error');
+   349→    } finally {
+   350→      setTyping(false);
+   351→    }
+   352→  }, [addMessage, setTyping, stats, headers, addChainLog]);
+   353→
+   354→  const handleKeyDown = (e: React.KeyboardEvent) => {
+   355→    if (e.key === 'Enter' && !e.shiftKey) {
+   356→      e.preventDefault();
+   357→      sendMessage(input);
+   358→    }
+   359→  };
+   360→
+   361→  const handleClearChat = () => {
+   362→    clearMessages();
+   363→  };
+   364→
+   365→  const handleUndo = () => {
+   366→    if (rawData) {
+   367→      setProcessedData(rawData);
+   368→      addCleanupAction({
+   369→        type: 'undo_all',
+   370→        label: 'Undo All AI Actions',
+   371→        description: 'Reverted to original data',
+   372→        affectedRows: rawData.length,
+   373→      });
+   374→      addMessage('system', '**All AI actions undone.** Data reverted to original state.');
+   375→      addChainLog('Undo', '> Reverted to original data', 'warning');
+   376→    }
+   377→  };
+   378→
+   379→  if (!chatOpen) return null;
+   380→
+   381→  return (
+   382→    <div className="flex flex-col h-full">
+   383→      {/* ===== Chat Header ===== */}
+   384→      <div className="flex items-center justify-between px-4 py-2.5 border-b border-[oklch(0.25_0.03_250)] shrink-0">
+   385→        <div className="flex items-center gap-2.5">
+   386→          <div className="w-8 h-8 rounded-lg bg-[oklch(0.75_0.18_195/0.15)] flex items-center justify-center cyan-glow">
+   387→            <Bot className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+   388→          </div>
+   389→          <div>
+   390→            <h2 className="text-xs font-bold text-white leading-none">AI Copilot</h2>
+   391→            <p className="text-[10px] text-[oklch(0.50_0.01_250)] leading-none mt-0.5">
+   392→              {isTyping ? 'Thinking...' : hasData ? `${processedData!.length} rows loaded` : 'Ready to help'}
+   393→            </p>
+   394→          </div>
+   395→        </div>
+   396→        <div className="flex items-center gap-1">
+   397→          {cleanupHistory.length > 0 && (
+   398→            <button
+   399→              onClick={handleUndo}
+   400→              className="h-7 px-2 text-[10px] font-medium rounded-lg text-[oklch(0.65_0.22_25)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] transition-all flex items-center gap-1"
+   401→              title="Undo all AI actions"
+   402→            >
+   403→              <RotateCcw className="w-3 h-3" />
+   404→              <span className="hidden xl:inline">Undo</span>
+   405→            </button>
+   406→          )}
+   407→          <button
+   408→            onClick={handleClearChat}
+   409→            className="h-7 w-7 flex items-center justify-center rounded-lg text-[oklch(0.50_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] transition-all"
+   410→            title="Clear chat"
+   411→          >
+   412→            <Trash2 className="w-3.5 h-3.5" />
+   413→          </button>
+   414→          <button
+   415→            onClick={() => setIsMinimized(!isMinimized)}
+   416→            className="h-7 w-7 flex items-center justify-center rounded-lg text-[oklch(0.50_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] transition-all"
+   417→          >
+   418→            {isMinimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
+   419→          </button>
+   420→          <button
+   421→            onClick={() => setChatOpen(false)}
+   422→            className="h-7 w-7 flex items-center justify-center rounded-lg text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.65_0.22_25/0.1)] transition-all"
+   423→          >
+   424→            <X className="w-3.5 h-3.5" />
+   425→          </button>
+   426→        </div>
+   427→      </div>
+   428→
+   429→      {/* ===== Chat Body (animated) ===== */}
+   430→      <AnimatePresence>
+   431→        {!isMinimized && (
+   432→          <motion.div
+   433→            initial={{ height: 0, opacity: 0 }}
+   434→            animate={{ height: 'auto', opacity: 1 }}
+   435→            exit={{ height: 0, opacity: 0 }}
+   436→            transition={{ duration: 0.2 }}
+   437→            className="flex-1 min-h-0 flex flex-col overflow-hidden"
+   438→          >
+   439→            {/* --- Messages / Welcome Area --- */}
+   440→            <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-3 space-y-3">
+   441→
+   442→              {/* ===== WELCOME STATE (no messages yet) ===== */}
+   443→              {messages.length === 0 && (
+   444→                <motion.div
+   445→                  initial={{ opacity: 0, y: 12 }}
+   446→                  animate={{ opacity: 1, y: 0 }}
+   447→                  transition={{ duration: 0.4 }}
+   448→                  className="flex flex-col gap-4"
+   449→                >
+   450→                  {/* Welcome heading */}
+   451→                  <div className="text-center py-2">
+   452→                    <div className="w-11 h-11 rounded-2xl bg-[oklch(0.75_0.18_195/0.1)] flex items-center justify-center mx-auto mb-2.5 cyan-glow">
+   453→                      <Sparkles className="w-5 h-5 text-[oklch(0.75_0.18_195)]" />
+   454→                    </div>
+   455→                    <h2 className="text-sm font-bold text-white mb-1">Excel Copilot</h2>
+   456→                    <p className="text-[11px] text-[oklch(0.55_0.01_250)]">
+   457→                      {hasData
+   458→                        ? `${processedData!.length} rows, ${headers.length} columns loaded`
+   459→                        : 'Ask about formulas, cleanup, or upload data'}
+   460→                    </p>
+   461→                  </div>
+   462→
+   463→                  {/* Quick Action Tiles — grid of clickable cards */}
+   464→                  {hasData ? (
+   465→                    <div className="grid grid-cols-2 gap-2">
+   466→                      {QUICK_TILES.map((tile) => {
+   467→                        const Icon = tile.icon;
+   468→                        return (
+   469→                          <motion.button
+   470→                            key={tile.id}
+   471→                            onClick={() => sendMessage(tile.prompt)}
+   472→                            whileHover={{ scale: 1.02 }}
+   473→                            whileTap={{ scale: 0.98 }}
+   474→                            className="flex flex-col items-center gap-1.5 p-3 rounded-xl text-left transition-all group cursor-pointer"
+   475→                            style={{
+   476→                              background: `oklch(0.14 0.02 250 / 0.6)`,
+   477→                              border: `1px solid oklch(0.25 0.03 250 / 0.4)`,
+   478→                            }}
+   479→                            onMouseEnter={(e) => {
+   480→                              (e.currentTarget as HTMLElement).style.background = `oklch(0.18 0.03 250 / 0.8)`;
+   481→                              (e.currentTarget as HTMLElement).style.borderColor = tile.color.replace(')', '/0.4)').replace('oklch', 'oklch');
+   482→                            }}
+   483→                            onMouseLeave={(e) => {
+   484→                              (e.currentTarget as HTMLElement).style.background = `oklch(0.14 0.02 250 / 0.6)`;
+   485→                              (e.currentTarget as HTMLElement).style.borderColor = `oklch(0.25 0.03 250 / 0.4)`;
+   486→                            }}
+   487→                          >
+   488→                            <div
+   489→n                              className="w-8 h-8 rounded-lg flex items-center justify-center"
+   490→                              style={{ background: `${tile.color} / 0.12)` }}
+   491→                            >
+   492→                              <Icon className="w-4 h-4" style={{ color: tile.color }} />
+   493→                            </div>
+   494→                            <span className="text-[11px] font-medium text-[oklch(0.85_0.01_250)] group-hover:text-white transition-colors leading-tight text-center">
+   495→                              {tile.label}
+   496→                            </span>
+   497→                            <span className="text-[9px] text-[oklch(0.45_0.01_250)] leading-tight text-center">
+   498→                              {tile.desc}
+   499→                            </span>
+   500→                          </motion.button>
+   501→                        );
+   502→                      })}
+   503→                    </div>
+   504→                  ) : (
+   505→                    /* No data — show learning options */
+   506→                    <div className="space-y-2">
+   507→                      <p className="text-[10px] font-medium text-[oklch(0.50_0.01_250)] uppercase tracking-wider px-1">Quick Start</p>
+   508→                      {[
+   509→                        { icon: Lightbulb, label: 'What can you do?', prompt: 'What can you do?', color: 'oklch(0.75 0.15 300)' },
+   510→                        { icon: FunctionSquare, label: 'How does XLOOKUP work?', prompt: 'How does XLOOKUP work?', color: 'oklch(0.65 0.15 180)' },
+   511→                        { icon: Paintbrush, label: 'How to remove duplicates?', prompt: 'How to remove duplicates?', color: 'oklch(0.80 0.12 80)' },
+   512→                        { icon: Table2, label: 'Pivot table tutorial', prompt: 'Pivot table tutorial', color: 'oklch(0.70 0.15 200)' },
+   513→                      ].map((item) => {
+   514→                        const Icon = item.icon;
+   515→                        return (
+   516→                          <button
+   517→                            key={item.label}
+   518→                            onClick={() => sendMessage(item.prompt)}
+   519→                            className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-[oklch(0.75_0.18_195/0.05)] transition-all text-left group border border-transparent hover:border-[oklch(0.25_0.03_250/0.5)]"
+   520→                          >
+   521→                            <div className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style={{ background: `${item.color} / 0.1)` }}>
+   522→                              <Icon className="w-4 h-4" style={{ color: item.color }} />
+   523→                            </div>
+   524→                            <div className="flex-1 min-w-0">
+   525→                              <span className="text-[11px] font-medium text-[oklch(0.80_0.01_250)] group-hover:text-white transition-colors block">
+   526→                                {item.label}
+   527→                              </span>
+   528→                            </div>
+   529→                            <ArrowRight className="w-3 h-3 text-[oklch(0.35_0.01_250)] group-hover:text-[oklch(0.75_0.18_195)] transition-colors shrink-0" />
+   530→                          </button>
+   531→                        );
+   532→                      })}
+   533→                    </div>
+   534→                  )}
+   535→
+   536→                  {!hasData && (
+   537→                    <div className="flex items-center justify-center gap-2 text-[10px] text-[oklch(0.40_0.01_250)] py-1">
+   538→                      <Zap className="w-3 h-3" />
+   539→                      <span>Upload a spreadsheet to unlock full analysis</span>
+   540→                    </div>
+   541→                  )}
+   542→                </motion.div>
+   543→              )}
+   544→
+   545→              {/* ===== MESSAGE LIST ===== */}
+   546→              {messages.map((msg) => (
+   547→                <MessageBubble key={msg.id} message={msg} />
+   548→              ))}
+   549→
+   550→              {/* ===== TYPING INDICATOR ===== */}
+   551→              <AnimatePresence>
+   552→                {isTyping && (
+   553→                  <motion.div
+   554→                    initial={{ opacity: 0, y: 10 }}
+   555→                    animate={{ opacity: 1, y: 0 }}
+   556→                    exit={{ opacity: 0, y: -10 }}
+   557→                    className="flex gap-3"
+   558→                  >
+   559→                    <div className="w-7 h-7 rounded-lg bg-[oklch(0.75_0.18_195/0.2)] flex items-center justify-center shrink-0">
+   560→                      <Bot className="w-3.5 h-3.5 text-[oklch(0.75_0.18_195)]" />
+   561→                    </div>
+   562→                    <div className="glass-panel-light rounded-2xl px-4 py-3">
+   563→                      <div className="flex items-center gap-1.5">
+   564→                        <div className="w-1.5 h-1.5 rounded-full bg-[oklch(0.75_0.18_195)] pulse-cyan" />
+   565→                        <div className="w-1.5 h-1.5 rounded-full bg-[oklch(0.75_0.18_195)] pulse-cyan" style={{ animationDelay: '0.3s' }} />
+   566→                        <div className="w-1.5 h-1.5 rounded-full bg-[oklch(0.75_0.18_195)] pulse-cyan" style={{ animationDelay: '0.6s' }} />
+   567→                      </div>
+   568→                    </div>
+   569→                  </motion.div>
+   570→                )}
+   571→              </AnimatePresence>
+   572→            </div>
+   573→
+   574→            {/* --- Quick Action Categories (visible after first message, when data loaded) --- */}
+   575→            <AnimatePresence>
+   576→              {hasData && messages.length > 0 && (
+   577→                <motion.div
+   578→                  initial={{ height: 0, opacity: 0 }}
+   579→                  animate={{ height: 'auto', opacity: 1 }}
+   580→                  exit={{ height: 0, opacity: 0 }}
+   581→                  transition={{ duration: 0.2 }}
+   582→                  className="shrink-0 overflow-hidden border-t border-[oklch(0.20_0.02_250)]"
+   583→                >
+   584→                  <div className="px-3 py-2 space-y-1">
+   585→                    <div className="flex items-center gap-1.5 mb-1">
+   586→                      <Sparkles className="w-3 h-3 text-[oklch(0.75_0.18_195)]" />
+   587→                      <span className="text-[10px] font-medium text-[oklch(0.55_0.10_195)] uppercase tracking-wider">Actions</span>
+   588→                    </div>
+   589→                    <div className="flex flex-wrap gap-1">
+   590→                      {['Summarize data', 'Find duplicates', 'Detect anomalies', 'VLOOKUP', 'Clean data', 'Fix dates', 'What-if'].map((prompt) => (
+   591→                        <button
+   592→                          key={prompt}
+   593→                          onClick={() => sendMessage(prompt)}
+   594→                          className="px-2.5 py-1 text-[10px] rounded-lg bg-[oklch(0.75_0.18_195/0.06)] text-[oklch(0.70_0.02_250)] border border-[oklch(0.75_0.18_195/0.1)] hover:bg-[oklch(0.75_0.18_195/0.12)] hover:text-[oklch(0.75_0.18_195)] hover:border-[oklch(0.75_0.18_195/0.2)] transition-all"
+   595→                        >
+   596→                          {prompt}
+   597→                        </button>
+   598→                      ))}
+   599→                    </div>
+   600→                  </div>
+   601→                </motion.div>
+   602→              )}
+   603→            </AnimatePresence>
+   604→
+   605→            {/* --- Input Area --- */}
+   606→            <div className="shrink-0 p-3 border-t border-[oklch(0.25_0.03_250)]">
+   607→              <div className="relative flex items-end gap-2 rounded-xl glass-panel p-1.5 transition-all focus-within:cyan-border-glow">
+   608→                <textarea
+   609→                  value={input}
+   610→                  onChange={(e) => setInput(e.target.value)}
+   611→                  onKeyDown={handleKeyDown}
+   612→                  placeholder={hasData ? 'Ask about formulas, cleanup, or analysis...' : 'Ask me anything about Excel...'}
+   613→                  rows={1}
+   614→                  className="flex-1 bg-transparent text-sm text-white placeholder-[oklch(0.45_0.01_250)] resize-none outline-none px-3 py-2.5 max-h-32 min-h-[36px] scrollbar-thin"
+   615→                  onInput={(e) => {
+   616→                    const target = e.target as HTMLTextAreaElement;
+   617→                    target.style.height = 'auto';
+   618→                    target.style.height = Math.min(target.scrollHeight, 128) + 'px';
+   619→                  }}
+   620→                />
+   621→                <button
+   622→                  onClick={() => sendMessage(input)}
+   623→                  disabled={!input.trim() || isTyping}
+   624→                  className="h-9 w-9 rounded-lg bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] flex items-center justify-center hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-30 disabled:cursor-not-allowed transition-all shrink-0"
+   625→                >
+   626→                  <Send className="w-4 h-4" />
+   627→                </button>
+   628→              </div>
+   629→              <p className="text-[10px] text-[oklch(0.40_0.01_250)] mt-1.5 text-center">
+   630→                {hasData ? 'AI-powered formulas, analysis & data insights' : 'Type a question or upload a file to get started'}
+   631→              </p>
+   632→            </div>
+   633→          </motion.div>
+   634→        )}
+   635→      </AnimatePresence>
+   636→    </div>
+   637→  );
+   638→}
+   639→

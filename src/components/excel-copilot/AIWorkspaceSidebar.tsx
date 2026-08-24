@@ -3,10 +3,10 @@
 import { useState, useRef, useEffect } from 'react';
 import {
   Bot,
-  AssignmentTurnedIn,
+  ClipboardCheck,
   Database,
   History,
-  Add,
+  Plus,
   ChevronRight,
   CheckCircle2,
   Circle,
@@ -27,7 +27,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { AIWorkspaceTab } from '@/app/types';
 
 const NAV_ITEMS: { id: AIWorkspaceTab; label: string; icon: React.ElementType }[] = [
-  { id: 'planner', label: 'Planner', icon: AssignmentTurnedIn },
+  { id: 'planner', label: 'Planner', icon: ClipboardCheck },
   { id: 'agents', label: 'Agents', icon: Bot },
   { id: 'memory', label: 'Memory', icon: Database },
   { id: 'logs', label: 'Logs', icon: History },
@@ -73,7 +73,7 @@ function PlannerPanel() {
         onClick={() => setShowCreator(!showCreator)}
         className="w-full ai-gradient text-white text-xs font-semibold py-2.5 rounded-lg hover:opacity-90 transition-all flex items-center justify-center gap-2 shadow-sm"
       >
-        <Add className="w-4 h-4" />
+        <Plus className="w-4 h-4" />
         New Analysis Plan
       </button>
 
@@ -169,7 +169,7 @@ function PlannerPanel() {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <AssignmentTurnedIn className="w-10 h-10 text-[oklch(0.25_0.03_250)] mb-3" />
+          <ClipboardCheck className="w-10 h-10 text-[oklch(0.25_0.03_250)] mb-3" />
           <p className="text-sm text-[oklch(0.45_0.01_250)]">No active plan</p>
           <p className="text-[11px] text-[oklch(0.35_0.01_250)] mt-1">Create one to track your analysis workflow</p>
         </div>

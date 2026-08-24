@@ -1,52 +1,31 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import {
   PanelLeftClose,
   PanelLeftOpen,
   MessageSquare,
-  Wrench,
   BarChart3,
   Sparkles,
-  RotateCcw,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { FileUploadZone } from '@/components/excel-copilot/FileUploadZone';
 import { DataGrid } from '@/components/excel-copilot/DataGrid';
 import { ChatPanel } from '@/components/excel-copilot/ChatPanel';
-import { ToolsPanel } from '@/components/excel-copilot/ToolsPanel';
-import { StatsPanel } from '@/components/excel-copilot/StatsPanel';
 import { AIWorkspaceSidebar } from '@/components/excel-copilot/AIWorkspaceSidebar';
 import { FormulaBar } from '@/components/excel-copilot/FormulaBar';
 import { TopNavBar } from '@/components/excel-copilot/TopNavBar';
-import { AuthProvider, SessionBar } from '@/components/auth/AuthPortal';
+import { AuthPortal } from '@/components/auth/AuthPortal';
+import { AuthProvider } from '@/components/auth/AuthProvider';
 import { useAuthStore } from '@/lib/auth-store';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { TabType } from './types';
 
 function ExcelCopilotApp() {
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState<TabType>('chat');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const {
     processedData,
-    rawData,
-    cleanupHistory,
-    setRawData,
-    setProcessedData,
-    addMessage,
-    setStats,
-    headers,
-    fileName,
-    isProcessing,
     chatOpen,
   } = useExcelCopilotStore();
-
-  const handleUndo = useCallback(() => {
-    if (rawData) {
-      setProcessedData(rawData);
-      addMessage('system', 'Reverted to original data. All cleanup operations have been undone.');
-    }
-  }, [rawData, setProcessedData, addMessage]);
 
   const hasData = processedData !== null && processedData.length > 0;
 
@@ -106,18 +85,18 @@ function ExcelCopilotApp() {
           </div>
         </div>
 
-        {/* Right: Floating Copilot Chat Panel */}
+        {/* Right: AI Copilot Chat Panel — always visible, prominent */}
         <AnimatePresence>
           {chatOpen && (
             <motion.div
               initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 380, opacity: 1 }}
+              animate={{ width: 400, opacity: 1 }}
               exit={{ width: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="h-full border-l border-[oklch(0.25_0.03_250)] glass-panel overflow-hidden shrink-0"
-              style={{ width: 380 }}
+              transition={{ duration: 0.25 }}
+              className="h-full border-l border-[oklch(0.30_0.05_250/0.5)] glass-panel overflow-hidden shrink-0 relative z-20"
+              style={{ width: 400 }}
             >
-              <div className="h-full w-[380px]">
+              <div className="h-full w-[400px]">
                 <ChatPanel />
               </div>
             </motion.div>
@@ -132,7 +111,7 @@ function ExcelCopilotApp() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               onClick={() => useExcelCopilotStore.getState().setChatOpen(true)}
-              className="absolute bottom-6 right-6 z-30 h-14 w-14 rounded-2xl ai-gradient text-white flex items-center justify-center shadow-lg cyan-glow hover:scale-105 transition-transform"
+              className="absolute bottom-6 right-6 z-30 h-14 w-14 rounded-2xl ai-gradient text-white flex items-center justify-center shadow-xl cyan-glow hover:scale-110 transition-transform"
             >
               <MessageSquare className="w-6 h-6" />
             </motion.button>
