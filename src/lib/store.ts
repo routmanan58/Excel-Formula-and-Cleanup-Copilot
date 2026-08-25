@@ -244,10 +244,12 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set, get) => ({
     setTyping(true);
     addChainLog('Intent Parsing', `> Parsed: "${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}"`);
     try {
+      // Send up to 200 rows to API (enough for AI analysis, avoids huge payloads)
+      const dataPayload = processedData ? processedData.slice(0, 200) : null;
       const res = await fetch('/api/copilot-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, stats, headers, data: processedData }),
+        body: JSON.stringify({ message: text, stats, headers, data: dataPayload }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();

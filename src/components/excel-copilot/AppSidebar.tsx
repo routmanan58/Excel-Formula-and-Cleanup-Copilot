@@ -131,7 +131,7 @@ export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
           onClick={!hasData ? handleUploadClick : undefined}
         >
           {hasData
-            ? `${stats?.totalRows.toLocaleString() || '0'} Rows \u2022 ${stats?.totalCols || '0'} Cols`
+            ? `${(stats?.totalRows ?? 0).toLocaleString()} Rows \u2022 ${stats?.totalCols || 0} Cols`
             : 'Upload to get started'}
         </p>
         {hasData && (

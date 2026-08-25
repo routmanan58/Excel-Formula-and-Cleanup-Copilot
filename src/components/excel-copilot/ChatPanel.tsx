@@ -6,6 +6,7 @@ import {
   FunctionSquare, Paintbrush, BarChart3, Zap, Shield,
   RotateCcw, ArrowRight, Database, Eye, Trash,
   Calendar, Columns3, Table2, TrendingUp, Plus, Upload, FileSpreadsheet,
+  X,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -237,10 +238,12 @@ export function ChatPanel() {
     addChainLog('Intent Parsing', `> Parsed: "${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}"`);
 
     try {
+      // Send up to 200 rows of data to API (enough for AI analysis, avoids huge payloads)
+      const dataPayload = processedData ? processedData.slice(0, 200) : null;
       const res = await fetch('/api/copilot-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, stats, headers, data: processedData }),
+        body: JSON.stringify({ message: text, stats, headers, data: dataPayload }),
       });
 
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

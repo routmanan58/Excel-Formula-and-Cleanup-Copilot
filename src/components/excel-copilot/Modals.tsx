@@ -563,7 +563,7 @@ export function FilesPanel() {
                 <div className="flex items-center gap-3 mt-1">
                   <span className="text-[10px] text-[oklch(0.50_0.01_250)]">{formatSize(fileSize)}</span>
                   <span className="text-[10px] text-[oklch(0.50_0.01_250)]">{fileType}</span>
-                  <span className="text-[10px] text-[oklch(0.50_0.01_250)]">{stats?.totalRows.toLocaleString()} rows</span>
+                  <span className="text-[10px] text-[oklch(0.50_0.01_250)]">{(stats?.totalRows ?? 0).toLocaleString()} rows</span>
                 </div>
               </div>
             </div>

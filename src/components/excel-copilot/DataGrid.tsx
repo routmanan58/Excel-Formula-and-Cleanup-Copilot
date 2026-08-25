@@ -165,7 +165,7 @@ export function DataGrid() {
           <FileSpreadsheet className="w-4 h-4 text-[oklch(0.75_0.18_195)] shrink-0" />
           <span className="text-sm font-medium text-white truncate">{fileName || 'Untitled'}</span>
           <span className="text-xs text-[oklch(0.55_0.10_195)] shrink-0">
-            {stats?.totalRows.toLocaleString()} rows · {stats?.totalCols} cols
+            {(stats?.totalRows ?? 0).toLocaleString()} rows · {stats?.totalCols ?? 0} cols
           </span>
         </div>
 
