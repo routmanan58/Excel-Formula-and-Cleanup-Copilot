@@ -247,7 +247,7 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set, get) => ({
       const res = await fetch('/api/copilot-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, stats, headers }),
+        body: JSON.stringify({ message: text, stats, headers, data: processedData }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();

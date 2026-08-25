@@ -28,7 +28,7 @@ const QUICK_PROMPTS = [
 export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
   const {
     fileName, stats, processedData, cleanupHistory,
-    sendCopilotMessage, setChatOpen, resetData,
+    sendCopilotMessage, setChatOpen, resetData, addMessage,
   } = useExcelCopilotStore();
   const { toast, showToast } = useToast();
 

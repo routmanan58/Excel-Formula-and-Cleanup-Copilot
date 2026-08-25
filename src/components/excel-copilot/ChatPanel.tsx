@@ -5,7 +5,7 @@ import {
   Send, Bot, User, Sparkles, Copy, Check, Trash2,
   FunctionSquare, Paintbrush, BarChart3, Zap, Shield,
   RotateCcw, ArrowRight, Database, Eye, Trash,
-  Calendar, Columns3, Table2, TrendingUp, Plus, Upload,
+  Calendar, Columns3, Table2, TrendingUp, Plus, Upload, FileSpreadsheet,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -185,12 +185,14 @@ const QUICK_TILES = [
   { id: 'dates', label: 'Fix Dates', desc: 'Standardize date formats', icon: Calendar, color: 'oklch(0.75 0.15 300)', prompt: 'Fix date formats' },
   { id: 'transform', label: 'Transform Text', desc: 'Split, extract & combine', icon: Columns3, color: 'oklch(0.70 0.12 160)', prompt: 'Extract text from column' },
   { id: 'scenario', label: 'What-If Analysis', desc: 'Projections & forecasting', icon: TrendingUp, color: 'oklch(0.60 0.18 250)', prompt: 'Scenario analysis' },
+  { id: 'create', label: 'Create New Sheet', desc: 'Generate Excel from description', icon: FileSpreadsheet, color: 'oklch(0.65 0.18 160)', prompt: 'Create a new spreadsheet' },
 ];
 
 const QUICK_START_NO_DATA = [
+  { icon: FileSpreadsheet, label: 'Create Employee Sheet', prompt: 'Create an employee spreadsheet with 25 rows', color: 'oklch(0.75 0.18 195)' },
   { icon: Sparkles, label: 'What can you do?', prompt: 'What can you do?', color: 'oklch(0.75 0.15 300)' },
   { icon: FunctionSquare, label: 'How does XLOOKUP work?', prompt: 'How does XLOOKUP work?', color: 'oklch(0.65 0.15 180)' },
-  { icon: Paintbrush, label: 'How to remove duplicates?', prompt: 'How to remove duplicates?', color: 'oklch(0.80 0.12 80)' },
+  { icon: BarChart3, label: 'Create Sales Report', prompt: 'Create a sales report spreadsheet with 30 rows', color: 'oklch(0.65 0.22 25)' },
   { icon: Table2, label: 'Pivot table tutorial', prompt: 'Pivot table tutorial', color: 'oklch(0.70 0.15 200)' },
 ];
 
@@ -204,6 +206,7 @@ export function ChatPanel() {
     setProcessedData, addCleanupAction, addChainLog, setFile, setRawData,
     setStats, setFileBuffer, setHeaderRowIndex, setTotalRawRows, resetData,
   } = useExcelCopilotStore();
+  const [generatedExcel, setGeneratedExcel] = useState<{ data: Record<string, unknown>[]; headers: string[]; sheetName: string; prompt: string } | null>(null);
 
   const hasData = processedData !== null && processedData.length > 0;
 
@@ -237,7 +240,7 @@ export function ChatPanel() {
       const res = await fetch('/api/copilot-chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: text, stats, headers }),
+        body: JSON.stringify({ message: text, stats, headers, data: processedData }),
       });
 
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -249,6 +252,11 @@ export function ChatPanel() {
       } else {
         addMessage('assistant', data.response);
         addChainLog('Response Generated', `> Delivered ${data.response.length} characters`, 'success');
+
+        // Handle generated Excel
+        if (data.generatedExcel) {
+          setGeneratedExcel({ ...data.generatedExcel, prompt: text });
+        }
 
         // If the response suggests a cleanup operation, auto-apply it
         if (data.operation && processedData) {
@@ -280,6 +288,30 @@ export function ChatPanel() {
       setTyping(false);
     }
   }, [addMessage, setTyping, stats, headers, addChainLog, processedData, setProcessedData, addCleanupAction]);
+
+  const handleDownloadExcel = async () => {
+    if (!generatedExcel) return;
+    try {
+      const res = await fetch('/api/create-excel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(generatedExcel),
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${generatedExcel.sheetName.replace(/[^a-zA-Z0-9_\- ]/g, '_')}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+        addMessage('system', `**Downloaded:** ${generatedExcel.sheetName}.xlsx (${generatedExcel.data.length} rows)`);
+        setGeneratedExcel(null);
+      }
+    } catch {
+      addMessage('system', 'Failed to download generated Excel.');
+    }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -403,7 +435,42 @@ export function ChatPanel() {
       {/* ===== Messages Area ===== */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-6 space-y-6 pb-28 lg:pb-6">
 
-        {/* ===== WELCOME STATE (no messages yet) ===== */}
+        {/* Generated Excel Download Banner */}
+      {generatedExcel && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
+          className="mx-6 mt-3 p-4 rounded-xl bg-gradient-to-r from-[oklch(0.20_0.06_160)] to-[oklch(0.18_0.05_195)] border border-[oklch(0.65_0.18_160/0.3)]"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[oklch(0.65_0.18_160/0.15)] flex items-center justify-center shrink-0">
+                <FileSpreadsheet className="w-5 h-5 text-[oklch(0.65_0.18_160)]" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">Excel Generated</p>
+                <p className="text-xs text-[oklch(0.70_0.02_250)]">{generatedExcel.sheetName} — {generatedExcel.data.length} rows x {generatedExcel.headers.length} columns</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={handleDownloadExcel}
+                className="px-4 py-2 bg-[oklch(0.65_0.18_160)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.70_0.18_160)] hover:shadow-[0_0_15px_oklch(0.65_0.18_160/0.3)] transition-all flex items-center gap-2"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Download .xlsx</span>
+              </button>
+              <button
+                onClick={() => setGeneratedExcel(null)}
+                className="p-2 text-[oklch(0.50_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] rounded-lg transition-all"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ===== WELCOME STATE (no messages yet) ===== */}
         {messages.length === 0 && (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -525,7 +592,7 @@ export function ChatPanel() {
                 <span className="text-[10px] font-bold text-[oklch(0.55_0.10_195)] uppercase tracking-wider">Actions</span>
               </div>
               <div className="flex flex-wrap gap-2">
-                {['Summarize data', 'Find duplicates', 'Detect anomalies', 'VLOOKUP', 'Clean data', 'Fix dates', 'What-if'].map((prompt) => (
+                {['Summarize data', 'Analyze column', 'Find correlations', 'Show top 10', 'Distribution', 'Detect anomalies', 'Create pivot', 'Create new sheet'].map((prompt) => (
                   <button
                     key={prompt}
                     onClick={() => sendMessage(prompt)}
