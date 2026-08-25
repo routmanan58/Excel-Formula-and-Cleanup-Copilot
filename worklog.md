@@ -93,3 +93,22 @@ Stage Summary:
 - All builds pass, new /api/create-excel endpoint active
 
 ---\nTask ID: 1\nAgent: Main\nTask: Fix all crashes and upgrade copilot AI\n\nWork Log:\n- Fixed missing X icon import in ChatPanel.tsx (caused crash when generated Excel download banner rendered)\n- Fixed 3 stats?.totalRows.toLocaleString() crashes in AppSidebar, DataGrid, Modals.tsx (crashed when stats was null)\n- Rewrote /api/copilot-chat/route.ts to use real AI (z-ai-web-dev-sdk) for data analysis\n- AI receives actual data context (columns, stats, sample rows) for intelligent responses\n- Kept Excel generation engine (local) for create/spreadsheet prompts\n- Kept cleanup auto-apply for trim/duplicate/remove operations\n- Added try-catch around no-data AI path with intelligent fallback\n- Limited data payload to 200 rows (from ChatPanel and store) to avoid huge request bodies\n- Fixed multiple backtick escaping issues in template literals\n\nStage Summary:\n- App no longer crashes on any user action\n- AI-powered analysis works with uploaded data (tested with real statistical queries)\n- Excel creation from prompts works (employee, sales, budget, etc.)\n- Cleanup operations (trim, deduplicate, remove empty) auto-apply correctly\n- All 4 API test cases pass: greeting, create, AI analysis, no-data fallback
+---
+Task ID: 1
+Agent: main
+Task: Add back buttons to all panels, forgot password flow with email confirmation
+
+Work Log:
+- Read all key files: AuthPortal.tsx, auth-store.ts, auth.ts, store.ts, ChatPanel.tsx, page.tsx, copilot-chat/route.ts, prisma schema
+- Created /api/auth/forgot-password/route.ts — sends 6-digit OTP to user email (stores in existing emailOTP field)
+- Created /api/auth/reset-password/route.ts — verifies OTP + validates new password + updates hash + destroys all sessions
+- Updated auth-store.ts — added 'forgot-password' | 'reset-password' to authView union, added forgotPasswordEmail + resetPasswordErrors state, added forgotPassword() and resetPassword() actions
+- Updated AuthPortal.tsx — added ArrowLeft/CheckCircle2/KeyRound imports, BackButton component, ForgotPasswordForm (email input + send code), ResetPasswordForm (OTP + new password + confirm + strength meter), back buttons on EmailVerification/MFAVerification, 'Forgot password?' link on LoginForm, wired new views into AnimatePresence
+- Updated ChatPanel.tsx — added chat header bar with AI Copilot label, row count, Clear data (ArrowLeft) and Clear chat buttons
+- Updated page.tsx — added ArrowLeft import, back/clear button on DataPreviewPanel toolbar, back/clear button on CleaningHubPanel header, fixed resetData destructuring in CleaningHubPanel
+- Fixed pre-existing bug in copilot-chat/route.ts — pick() called with 2 args in survey generator
+
+Stage Summary:
+- Forgot Password: User clicks "Forgot password?" → enters email → receives OTP (demo mode shows it) → enters OTP + new password + confirm → password reset + all sessions destroyed → redirected to login
+- Back buttons: Every auth view (verify-email, verify-mfa, forgot-password, reset-password) has a back button. Chat panel has Clear data + Clear chat. Data preview has Clear button. Cleaning Hub has Clear button.
+- Build passes with all new routes registered.

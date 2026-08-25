@@ -18,6 +18,9 @@ import {
   ChevronRight,
   RefreshCw,
   X,
+  ArrowLeft,
+  CheckCircle2,
+  KeyRound,
 } from 'lucide-react';
 import { useAuthStore } from '@/lib/auth-store';
 
@@ -96,6 +99,20 @@ function PasswordStrengthMeter({ validation }: { validation: PasswordValidation 
   );
 }
 
+// ===================== BACK BUTTON =====================
+function BackButton({ onClick, label }: { onClick: () => void; label?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-1.5 text-xs text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors mb-6 group"
+    >
+      <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+      <span>{label || 'Back'}</span>
+    </button>
+  );
+}
+
 // ===================== LOGIN FORM =====================
 function LoginForm() {
   const [email, setEmail] = useState('');
@@ -167,6 +184,17 @@ function LoginForm() {
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
+        </div>
+
+        {/* Forgot Password Link */}
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => { clearErrors(); setAuthView('forgot-password'); }}
+            className="text-xs text-[oklch(0.55_0.10_195)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+          >
+            Forgot password?
+          </button>
         </div>
 
         {/* Error Messages */}
@@ -469,6 +497,300 @@ function RegisterForm() {
   );
 }
 
+// ===================== FORGOT PASSWORD FORM =====================
+function ForgotPasswordForm() {
+  const [email, setEmail] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { forgotPassword, loginError, setAuthView, clearErrors } = useAuthStore();
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting || !email.trim()) return;
+    setIsSubmitting(true);
+    await forgotPassword(email);
+    setIsSubmitting(false);
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      className="w-full max-w-md"
+    >
+      <BackButton onClick={() => { clearErrors(); setAuthView('login'); }} label="Back to Sign In" />
+
+      <div className="text-center mb-8">
+        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_85/0.12)] flex items-center justify-center mx-auto mb-4">
+          <KeyRound className="w-8 h-8 text-[oklch(0.75_0.18_85)]" />
+        </div>
+        <h1 className="text-2xl font-bold text-white mb-2">Forgot Password</h1>
+        <p className="text-sm text-[oklch(0.50_0.01_250)]">Enter your email and we&apos;ll send a verification code to reset your password.</p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Email Address</label>
+          <div className="relative">
+            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => { setEmail(e.target.value); clearErrors(); }}
+              placeholder="you@example.com"
+              required
+              autoComplete="email"
+              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+            />
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {loginError && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-[oklch(0.65_0.22_25)] mt-0.5 shrink-0" />
+                <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <button
+          type="submit"
+          disabled={isSubmitting || !email.trim()}
+          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        >
+          {isSubmitting ? (
+            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+          ) : (
+            <>
+              Send Verification Code
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
+      </form>
+
+      <p className="mt-6 text-center text-xs text-[oklch(0.40_0.01_250)]">
+        Remember your password?{' '}
+        <button
+          onClick={() => { clearErrors(); setAuthView('login'); }}
+          className="text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] font-medium transition-colors"
+        >
+          Sign In
+        </button>
+      </p>
+    </motion.div>
+  );
+}
+
+// ===================== RESET PASSWORD FORM =====================
+function ResetPasswordForm() {
+  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { resetPassword, loginError, resetPasswordErrors, pendingEmail, pendingOtp, setAuthView, clearErrors } = useAuthStore();
+
+  const inputRefs = Array(6).fill(null).map(() => ({ current: null as HTMLInputElement | null }));
+
+  useEffect(() => {
+    if (pendingOtp && pendingOtp.length === 6) {
+      setOtp(pendingOtp.split(''));
+    }
+  }, [pendingOtp]);
+
+  const passwordValidation = useMemo(() => {
+    if (newPassword.length > 0) {
+      return clientValidatePassword(newPassword, undefined, pendingEmail || undefined);
+    }
+    return null;
+  }, [newPassword, pendingEmail]);
+
+  const handleOtpChange = (index: number, value: string) => {
+    if (!/^\d*$/.test(value)) return;
+    const newOtp = [...otp];
+    newOtp[index] = value.slice(-1);
+    setOtp(newOtp);
+    if (value && index < 5) inputRefs[index + 1].current?.focus();
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
+    if (e.key === 'Backspace' && !otp[index] && index > 0) inputRefs[index - 1].current?.focus();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    const code = otp.join('');
+    if (code.length !== 6) return;
+
+    if (newPassword !== confirmPassword) {
+      useAuthStore.setState({ resetPasswordErrors: ['Passwords do not match'] });
+      return;
+    }
+
+    if (passwordValidation && !passwordValidation.valid) {
+      useAuthStore.setState({ resetPasswordErrors: passwordValidation.errors });
+      return;
+    }
+
+    setIsSubmitting(true);
+    await resetPassword(pendingEmail || '', code, newPassword);
+    setIsSubmitting(false);
+  };
+
+  const SPECIAL_CHAR_REGEX = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/;
+  const hasSpecialChar = SPECIAL_CHAR_REGEX.test(newPassword);
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      className="w-full max-w-md"
+    >
+      <BackButton onClick={() => { clearErrors(); setAuthView('forgot-password'); }} label="Back" />
+
+      <div className="text-center mb-8">
+        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_85/0.12)] flex items-center justify-center mx-auto mb-4">
+          <Shield className="w-8 h-8 text-[oklch(0.75_0.18_85)]" />
+        </div>
+        <h1 className="text-2xl font-bold text-white mb-2">Reset Password</h1>
+        <p className="text-sm text-[oklch(0.50_0.01_250)]">
+          Enter the 6-digit code sent to <span className="text-[oklch(0.75_0.18_195)]">{pendingEmail}</span>
+        </p>
+        {pendingOtp && (
+          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[oklch(0.75_0.18_195/0.08)] border border-[oklch(0.75_0.18_195/0.15)]">
+            <span className="text-[11px] text-[oklch(0.60_0.01_250)]">Demo OTP:</span>
+            <span className="text-sm font-mono font-bold text-[oklch(0.75_0.18_195)] tracking-widest">{pendingOtp}</span>
+          </div>
+        )}
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {/* OTP Input */}
+        <div className="flex justify-center gap-2">
+          {otp.map((digit, i) => (
+            <input
+              key={i}
+              ref={inputRefs[i]}
+              type="text"
+              inputMode="numeric"
+              maxLength={1}
+              value={digit}
+              onChange={(e) => handleOtpChange(i, e.target.value)}
+              onKeyDown={(e) => handleOtpKeyDown(i, e)}
+              className="w-12 h-14 text-center text-xl font-bold rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-white outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+            />
+          ))}
+        </div>
+
+        {/* New Password */}
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">New Password</label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={newPassword}
+              onChange={(e) => { setNewPassword(e.target.value); clearErrors(); }}
+              placeholder="Min 8 chars, mixed case, number, symbol"
+              required
+              autoComplete="new-password"
+              className="w-full h-11 pl-10 pr-12 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.40_0.01_250)] hover:text-[oklch(0.60_0.01_250)] transition-colors"
+            >
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
+          </div>
+          <PasswordStrengthMeter validation={passwordValidation} />
+        </div>
+
+        {/* Confirm Password */}
+        <div className="space-y-2">
+          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Confirm New Password</label>
+          <div className="relative">
+            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+            <input
+              type={showPassword ? 'text' : 'password'}
+              value={confirmPassword}
+              onChange={(e) => { setConfirmPassword(e.target.value); clearErrors(); }}
+              placeholder="Re-enter your new password"
+              required
+              autoComplete="new-password"
+              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+            />
+          </div>
+        </div>
+
+        {/* Error Messages */}
+        <AnimatePresence>
+          {(loginError || resetPasswordErrors.length > 0) && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-[oklch(0.65_0.22_25)] mt-0.5 shrink-0" />
+                <div>
+                  {loginError && <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>}
+                  {resetPasswordErrors.length > 0 && (
+                    <ul className="space-y-1">
+                      {resetPasswordErrors.map((err, i) => (
+                        <li key={i} className="text-xs text-[oklch(0.85_0.10_25)]">{err}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <button
+          type="submit"
+          disabled={isSubmitting || otp.join('').length !== 6 || !newPassword.trim() || !confirmPassword.trim()}
+          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        >
+          {isSubmitting ? (
+            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+          ) : (
+            <>
+              Reset Password
+              <CheckCircle2 className="w-4 h-4" />
+            </>
+          )}
+        </button>
+
+        <p className="text-center text-xs text-[oklch(0.40_0.01_250)]">
+          Code expires in 10 minutes.{' '}
+          <button
+            onClick={() => { clearErrors(); setAuthView('forgot-password'); }}
+            className="text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] font-medium transition-colors"
+          >
+            Resend code
+          </button>
+        </p>
+      </form>
+    </motion.div>
+  );
+}
+
 // ===================== EMAIL VERIFICATION =====================
 function EmailVerification() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
@@ -516,6 +838,8 @@ function EmailVerification() {
       exit={{ opacity: 0, y: -20 }}
       className="w-full max-w-md"
     >
+      <BackButton onClick={() => { useAuthStore.getState().clearErrors(); useAuthStore.getState().setAuthView('login'); }} label="Back to Sign In" />
+
       <div className="text-center mb-8">
         <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_195/0.12)] flex items-center justify-center mx-auto mb-4 cyan-glow">
           <Mail className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
@@ -630,6 +954,8 @@ function MFAVerification() {
       exit={{ opacity: 0, y: -20 }}
       className="w-full max-w-md"
     >
+      <BackButton onClick={() => { useAuthStore.getState().clearErrors(); useAuthStore.getState().setAuthView('login'); }} label="Back to Sign In" />
+
       <div className="text-center mb-8">
         <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_195/0.12)] flex items-center justify-center mx-auto mb-4 cyan-glow">
           <Shield className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
@@ -887,6 +1213,8 @@ export function AuthPortal() {
           <AnimatePresence mode="wait">
             {authView === 'login' && <LoginForm key="login" />}
             {authView === 'register' && <RegisterForm key="register" />}
+            {authView === 'forgot-password' && <ForgotPasswordForm key="forgot-password" />}
+            {authView === 'reset-password' && <ResetPasswordForm key="reset-password" />}
             {authView === 'verify-email' && <EmailVerification key="verify-email" />}
             {authView === 'verify-mfa' && <MFAVerification key="verify-mfa" />}
           </AnimatePresence>

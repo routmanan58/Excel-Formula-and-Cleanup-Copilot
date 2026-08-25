@@ -1,0 +1,480 @@
+    57→  return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    58→}
+    59→function stddev(vals: number[]): number {
+    60→  if (vals.length < 2) return 0;
+    61→  const m = mean(vals);
+    62→  return Math.sqrt(vals.reduce((s, v) => s + (v - m) ** 2, 0) / (vals.length - 1));
+    63→}
+    64→function percentile(vals: number[], p: number): number {
+    65→  const sorted = [...vals].sort((a, b) => a - b);
+    66→  const idx = (p / 100) * (sorted.length - 1);
+    67→  const lo = Math.floor(idx);
+    68→  const hi = Math.ceil(idx);
+    69→  if (lo === hi) return sorted[lo];
+    70→  return sorted[lo] + (idx - lo) * (sorted[hi] - sorted[lo]);
+    71→}
+    72→function mode(vals: string[]): { value: string; count: number }[] {
+    73→  const freq = new Map<string, number>();
+    74→  for (const v of vals) freq.set(v, (freq.get(v) || 0) + 1);
+    75→  return [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([value, count]) => ({ value, count }));
+    76→}
+    77→function corrCol(a: number[], b: number[]): number {
+    78→  const n = Math.min(a.length, b.length);
+    79→  if (n < 3) return 0;
+    80→  const ma = mean(a.slice(0, n)); const mb = mean(b.slice(0, n));
+    81→  let num = 0, da = 0, db = 0;
+    82→  for (let i = 0; i < n; i++) { const diffA = a[i] - ma; const diffB = b[i] - mb; num += diffA * diffB; da += diffA * diffA; db += diffB * diffB; }
+    83→  const denom = Math.sqrt(da * db);
+    84→  return denom === 0 ? 0 : num / denom;
+    85→}
+    86→function formatNum(n: number, decimals = 2): string {
+    87→  if (Number.isInteger(n)) return n.toLocaleString();
+    88→  return n.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+    89→}
+    90→
+    91→// ===== BUILD DATA CONTEXT FOR AI =====
+    92→function buildDataContext(stats: StatsInfo, headers: string[], data: Record<string, unknown>[]): string {
+    93→  const maxRows = Math.min(data.length, 50);
+    94→  const sampleRows = data.slice(0, maxRows);
+    95→
+    96→  // Build column summaries with real stats
+    97→  let colSummary = '';
+    98→  for (const col of stats.columns) {
+    99→    let extra = '';
+   100→    if (col.type === 'number' && data.length > 0) {
+   101→      const nums = getNumericValues(col.name, data);
+   102→      if (nums.length > 0) {
+   103→        extra = ` | Min=${formatNum(Math.min(...nums))} Max=${formatNum(Math.max(...nums))} Mean=${formatNum(mean(nums))} Median=${formatNum(median(nums))} StdDev=${formatNum(stddev(nums))}`;
+   104→      }
+   105→    } else if (col.type === 'string' && data.length > 0) {
+   106→      const vals = getTextValues(col.name, data);
+   107→      if (vals.length > 0) {
+   108→        const top3 = mode(vals).slice(0, 3);
+   109→        extra = ` | Top values: ${top3.map(t => `"${t.value}"(${t.count})`).join(', ')}`;
+   110→      }
+   111→    }
+   112→    colSummary += `  - ${col.name}: type=${col.type}, filled=${col.nonNull}/${stats.totalRows}, nulls=${col.nullCount}, unique=${col.unique}${extra}\n`;
+   113→  }
+   114→
+   115→  return `## Dataset Overview
+   116→- Rows: ${stats.totalRows} | Columns: ${stats.totalCols} | Missing cells: ${stats.missingCells} | Duplicate rows: ${stats.duplicateRows}
+   117→
+   118→## Column Statistics
+   119→${colSummary}
+   120→## Sample Data (first ${maxRows} rows)
+   121→${headers.join('\t')}\n${sampleRows.map(row => headers.map(h => {
+   122→    const v = String(row[h] ?? '');
+   123→    return v.length > 40 ? v.substring(0, 37) + '...' : v;
+   124→  }).join('\t')).join('\n')}`;
+   125→}
+   126→
+   127→// ===== EXCEL GENERATION (kept from before — works well for structured data) =====
+   128→function detectCreateIntent(msg: string): { type: string; params: Record<string, string> } | null {
+   129→  const lower = msg.toLowerCase();
+   130→  const createPatterns = [
+   131→    /(?:create|generate|make|build|produce|design)\s+(?:a\s+|an\s+)?(?:excel\s+)?(?:spreadsheet|sheet|table|workbook|file)/i,
+   132→    /(?:create|generate|make|build|produce)\s+(?:me\s+)?(?:a\s+)?(?:new\s+)?(?:excel\s+)?(?:file|sheet|table)/i,
+   133→    /(?:i\s+(?:want|need)\s+(?:a|an)\s+)?(?:excel\s+)?(?:spreadsheet|sheet|table|workbook)\s+(?:with|that\s+has|containing|for)/i,
+   134→    /(?:give\s+me|show\s+me|build\s+me)\s+(?:a\s+)?(?:an?\s+)?(?:excel\s+)?(?:spreadsheet|sheet|table|workbook)/i,
+   135→  ];
+   136→  for (const pattern of createPatterns) {
+   137→    if (pattern.test(lower)) return { type: 'generic', params: { rawPrompt: msg } };
+   138→  }
+   139→  return null;
+   140→}
+   141→
+   142→function generateExcelFromPrompt(prompt: string): { data: Record<string, unknown>[]; headers: string[]; sheetName: string } | null {
+   143→  const lower = prompt.toLowerCase();
+   144→  if (/employee|staff|worker|team|personnel|payroll/i.test(lower)) return generateEmployeeData(prompt);
+   145→  if (/sale|revenue|income|profit|transaction|order|invoice/i.test(lower)) return generateSalesData(prompt);
+   146→  if (/inventory|stock|product|catalog|warehouse|sku/i.test(lower)) return generateInventoryData(prompt);
+   147→  if (/budget|expense|cost|spending|financial|finance|account/i.test(lower)) return generateBudgetData(prompt);
+   148→  if (/schedule|calendar|timeline|project plan|gantt|deadline|milestone/i.test(lower)) return generateScheduleData(prompt);
+   149→  if (/student|grade|school|university|course|exam|mark|score|education/i.test(lower)) return generateStudentData(prompt);
+   150→  if (/contact|customer|client|crm|lead|prospect|address|phone|email.*list/i.test(lower)) return generateContactData(prompt);
+   151→  if (/survey|feedback|review|rating|questionnaire|poll|response/i.test(lower)) return generateSurveyData(prompt);
+   152→  if (/fitness|health|workout|exercise|weight|calorie|step|heart|blood/i.test(lower)) return generateFitnessData(prompt);
+   153→  if (/recipe|meal|food|nutrition|diet|menu|grocery|ingredient/i.test(lower)) return generateRecipeData(prompt);
+   154→  return generateGenericData(prompt);
+   155→}
+   156→
+   157→function parseRowCount(prompt: string, defaultCount = 20): number {
+   158→  const match = prompt.match(/(\d+)\s*(rows?|entries?|records?|items?|lines?|people?|students?|employees?)/i);
+   159→  if (match) { const count = parseInt(match[1], 10); return Math.min(Math.max(count, 1), 500); }
+   160→  return defaultCount;
+   161→}
+   162→
+   163→const FIRST_NAMES = ['James','Mary','Robert','Patricia','John','Jennifer','Michael','Linda','David','Elizabeth','William','Barbara','Richard','Susan','Joseph','Jessica','Thomas','Sarah','Christopher','Karen','Charles','Lisa','Daniel','Nancy','Matthew','Betty','Anthony','Margaret','Mark','Sandra','Donald','Ashley','Steven','Kimberly','Andrew','Emily','Paul','Donna','Joshua','Michelle','Kenneth','Carol','Kevin','Amanda','Brian','Dorothy','George','Melissa','Timothy','Deborah'];
+   164→const LAST_NAMES = ['Smith','Johnson','Williams','Brown','Jones','Garcia','Miller','Davis','Rodriguez','Martinez','Hernandez','Lopez','Gonzalez','Wilson','Anderson','Thomas','Taylor','Moore','Jackson','Martin','Lee','Perez','Thompson','White','Harris','Sanchez','Clark','Ramirez','Lewis','Robinson','Walker','Young','Allen','King','Wright','Scott','Torres','Hill','Flores','Green','Adams','Nelson','Baker','Hall','Rivera','Campbell','Mitchell','Carter','Roberts'];
+   165→const COMPANIES = ['Acme Corp','TechStart Inc','Global Solutions','DataFlow Systems','CloudNine Tech','Pinnacle Labs','NovaTech','Synergy Corp','Quantum Dynamics','Apex Industries','Stellar Systems','Meridian Group','Vanguard Tech','Zenith Corp','Catalyst Solutions','FusionWorks','Prism Analytics','Orbit Systems','Nexus Digital','Beacon AI','Pulse Technologies','Crestview Corp','Ironclad Systems','Silverline Tech','Emerald Software'];
+   166→const DEPARTMENTS = ['Engineering','Sales','Marketing','Finance','HR','Operations','Product','Design','Legal','Support','Analytics','R&D','QA','Customer Success','Strategy'];
+   167→const CITIES = ['New York','San Francisco','Chicago','Austin','Seattle','Boston','Denver','Los Angeles','Miami','Portland','Atlanta','Dallas','Minneapolis','Phoenix','Nashville','Charlotte','San Diego','DC','Philadelphia','Detroit'];
+   168→const COUNTRIES = ['United States','United Kingdom','Canada','Germany','Australia','India','Brazil','Japan','France','Netherlands','Singapore','South Korea','Sweden','Switzerland','Ireland'];
+   169→const STATUSES = ['Active','Inactive','Pending','Completed','In Progress','On Hold','Cancelled','Approved','Review','Draft'];
+   170→const CATEGORIES = ['Electronics','Clothing','Food & Beverage','Office Supplies','Software','Furniture','Healthcare','Education','Automotive','Entertainment','Travel','Consulting','Manufacturing','Logistics','Telecommunications'];
+   171→const PRODUCTS = ['Laptop Pro X1','Wireless Mouse','USB-C Hub','Mechanical Keyboard','27" Monitor','Webcam HD','Noise-Cancelling Headphones','Standing Desk','Ergonomic Chair','External SSD 1TB','Wireless Charger','Bluetooth Speaker','Smartphone Case','Screen Protector','Power Bank','Tablet Stand','USB Microphone','LED Desk Lamp','Cable Management Kit','Monitor Arm'];
+   172→
+   173→function pick<T>(arr: T[]): T { return arr[Math.floor(Math.random() * arr.length)]; }
+   174→function pickN<T>(arr: T[], n: number): T[] { const shuffled = [...arr].sort(() => Math.random() - 0.5); return shuffled.slice(0, Math.min(n, arr.length)); }
+   175→function randInt(min: number, max: number): number { return Math.floor(Math.random() * (max - min + 1)) + min; }
+   176→function randFloat(min: number, max: number, dec = 2): number { return parseFloat((Math.random() * (max - min) + min).toFixed(dec)); }
+   177→function randDate(start: string, end: string): string { const s = new Date(start).getTime(); const e = new Date(end).getTime(); const d = new Date(s + Math.random() * (e - s)); return d.toISOString().split('T')[0]; }
+   178→function genEmail(first: string, last: string): string { const domains = ['gmail.com','outlook.com','company.com','acme.co','tech.io','corp.net']; return `${first.toLowerCase()}.${last.toLowerCase()}@${pick(domains)}`; }
+   179→function genPhone(): string { return `(${randInt(200,999)}) ${randInt(200,999)}-${randInt(1000,9999)}`; }
+   180→
+   181→function generateEmployeeData(prompt: string) {
+   182→  const count = parseRowCount(prompt, 25);
+   183→  const headers = ['Employee ID','First Name','Last Name','Email','Department','Title','Salary','Hire Date','City','Status'];
+   184→  const titles: Record<string, string[]> = {
+   185→    Engineering: ['Software Engineer','Senior Engineer','Tech Lead','Principal Engineer','DevOps Engineer','Frontend Developer','Backend Developer','QA Engineer'],
+   186→    Sales: ['Sales Representative','Account Executive','Sales Manager','Business Development Rep','Sales Engineer'],
+   187→    Marketing: ['Marketing Specialist','Content Manager','SEO Analyst','Growth Manager','Brand Strategist'],
+   188→    Finance: ['Financial Analyst','Accountant','Controller','Tax Specialist','FP&A Manager'],
+   189→    HR: ['HR Specialist','Recruiter','HR Manager','People Operations','Compensation Analyst'],
+   190→    Operations: ['Operations Manager','Supply Chain Analyst','Project Manager','Process Engineer'],
+   191→    Product: ['Product Manager','Product Analyst','Product Designer','Scrum Master'],
+   192→    Design: ['UI Designer','UX Researcher','Visual Designer','Design Lead'],
+   193→    Support: ['Support Engineer','Support Manager','Technical Writer','Customer Success Manager'],
+   194→    Analytics: ['Data Analyst','Data Scientist','Analytics Engineer','BI Developer'],
+   195→  };
+   196→  const data: Record<string, unknown>[] = [];
+   197→  for (let i = 0; i < count; i++) {
+   198→    const first = pick(FIRST_NAMES); const last = pick(LAST_NAMES); const dept = pick(DEPARTMENTS);
+   199→    const deptTitles = titles[dept] || ['Associate','Specialist','Coordinator'];
+   200→    const salaryBase = dept === 'Engineering' ? randInt(85, 185) : dept === 'Sales' ? randInt(55, 140) : dept === 'Finance' ? randInt(60, 150) : randInt(45, 120);
+   201→    data.push({ 'Employee ID': `EMP-${String(i + 1001).padStart(4, '0')}`, 'First Name': first, 'Last Name': last, 'Email': genEmail(first, last), 'Department': dept, 'Title': pick(deptTitles), 'Salary': salaryBase * 1000, 'Hire Date': randDate('2015-01-01', '2025-06-15'), 'City': pick(CITIES), 'Status': pick(['Active', 'Active', 'Active', 'On Leave', 'Probation']) });
+   202→  }
+   203→  return { data, headers, sheetName: 'Employees' };
+   204→}
+   205→
+   206→function generateSalesData(prompt: string) {
+   207→  const count = parseRowCount(prompt, 30);
+   208→  const headers = ['Order ID','Date','Customer','Product','Category','Quantity','Unit Price','Total','Discount','Final Amount','Payment Method','Status'];
+   209→  const data: Record<string, unknown>[] = [];
+   210→  for (let i = 0; i < count; i++) {
+   211→    const qty = randInt(1, 50); const unitPrice = randFloat(9.99, 499.99); const total = qty * unitPrice;
+   212→    const discount = Math.random() > 0.6 ? randFloat(5, 20) : 0; const finalAmt = total * (1 - discount / 100);
+   213→    data.push({ 'Order ID': `ORD-${String(i + 20001).padStart(5, '0')}`, 'Date': randDate('2024-01-01', '2025-08-20'), 'Customer': `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`, 'Product': pick(PRODUCTS), 'Category': pick(CATEGORIES), 'Quantity': qty, 'Unit Price': unitPrice, 'Total': parseFloat(total.toFixed(2)), 'Discount': discount > 0 ? `${discount}%` : '0%', 'Final Amount': parseFloat(finalAmt.toFixed(2)), 'Payment Method': pick(['Credit Card','PayPal','Bank Transfer','Cash','Invoice']), 'Status': pick(['Completed','Completed','Completed','Pending','Shipped','Processing','Cancelled']) });
+   214→  }
+   215→  return { data, headers, sheetName: 'Sales' };
+   216→}
+   217→
+   218→function generateInventoryData(prompt: string) {
+   219→  const count = parseRowCount(prompt, 20);
+   220→  const headers = ['SKU','Product Name','Category','Unit Price','Cost','Quantity In Stock','Reorder Level','Supplier','Warehouse','Last Restocked','Status'];
+   221→  const data: Record<string, unknown>[] = [];
+   222→  for (let i = 0; i < count; i++) {
+   223→    const qty = randInt(0, 500); const reorderLevel = randInt(10, 50);
+   224→    data.push({ 'SKU': `SKU-${String(i + 10001).padStart(5, '0')}`, 'Product Name': pick(PRODUCTS), 'Category': pick(CATEGORIES), 'Unit Price': randFloat(9.99, 299.99), 'Cost': randFloat(5.00, 150.00), 'Quantity In Stock': qty, 'Reorder Level': reorderLevel, 'Supplier': pick(COMPANIES), 'Warehouse': pick(['Warehouse A','Warehouse B','Warehouse C','Main Distribution','East Coast Hub','West Coast Hub']), 'Last Restocked': randDate('2025-01-01', '2025-08-15'), 'Status': qty <= reorderLevel ? 'Low Stock' : qty === 0 ? 'Out of Stock' : 'In Stock' });
+   225→  }
+   226→  return { data, headers, sheetName: 'Inventory' };
+   227→}
+   228→
+   229→function generateBudgetData(prompt: string) {
+   230→  const count = parseRowCount(prompt, 24);
+   231→  const headers = ['Month','Department','Budget Allocated','Actual Spend','Variance','Variance %','Category','Notes','Approval Status'];
+   232→  const months = ['Jan 2025','Feb 2025','Mar 2025','Apr 2025','May 2025','Jun 2025','Jul 2025','Aug 2025','Sep 2025','Oct 2025','Nov 2025','Dec 2025'];
+   233→  const data: Record<string, unknown>[] = [];
+   234→  for (let i = 0; i < count; i++) {
+   235→    const allocated = randInt(10000, 200000); const variancePct = randFloat(-15, 25); const actual = allocated * (1 + variancePct / 100);
+   236→    data.push({ 'Month': pick(months), 'Department': pick(DEPARTMENTS.slice(0, 10)), 'Budget Allocated': allocated, 'Actual Spend': parseFloat(actual.toFixed(2)), 'Variance': parseFloat((allocated - actual).toFixed(2)), 'Variance %': `${variancePct > 0 ? '+' : ''}${variancePct.toFixed(1)}%`, 'Category': pick(['Operations','Marketing','Technology','Travel','Training','Equipment','Software','Subscriptions','Contractors','Events']), 'Notes': pick(['','','Q4 planning','Annual review','Rebudgeted','One-time expense','Recurring','Seasonal adjustment']), 'Approval Status': pick(['Approved','Approved','Approved','Pending Review','Under Review','Finalized']) });
+   237→  }
+   238→  return { data, headers, sheetName: 'Budget' };
+   239→}
+   240→
+   241→function generateScheduleData(prompt: string) {
+   242→  const count = parseRowCount(prompt, 20);
+   243→  const headers = ['Task ID','Task Name','Assignee','Start Date','End Date','Duration (Days)','Priority','Status','Dependencies','Completion %'];
+   244→  const data: Record<string, unknown>[] = [];
+   245→  for (let i = 0; i < count; i++) {
+   246→    const start = randDate('2025-07-01', '2025-10-01'); const dur = randInt(2, 30); const startD = new Date(start); const endD = new Date(startD.getTime() + dur * 86400000);
+   247→    data.push({ 'Task ID': `TSK-${String(i + 1).padStart(3, '0')}`, 'Task Name': pick(['Design UI mockups','API development','Database migration','User testing','Documentation','Code review','Deployment','Sprint planning','Client meeting','Performance testing','Security audit','Data backup','Feature rollout','Bug fixes','Release notes','Stakeholder presentation','Training session','Onboarding setup','Integration testing','Load testing']), 'Assignee': `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`, 'Start Date': start, 'End Date': endD.toISOString().split('T')[0], 'Duration (Days)': dur, 'Priority': pick(['High','Medium','Medium','Low','Critical','High']), 'Status': pick(['Not Started','In Progress','In Progress','Completed','Blocked','On Hold']), 'Dependencies': i > 0 ? `TSK-${String(randInt(1, Math.max(1, i))).padStart(3, '0')}` : 'None', 'Completion %': `${pick([0,0,10,25,50,75,90,100])}%` });
+   248→  }
+   249→  return { data, headers, sheetName: 'Project Schedule' };
+   250→}
+   251→
+   252→function generateStudentData(prompt: string) {
+   253→  const count = parseRowCount(prompt, 25);
+   254→  const headers = ['Student ID','Name','Grade','Math','Science','English','History','Art','Average','Total','Grade Letter','Status'];
+   255→  const data: Record<string, unknown>[] = [];
+   256→  for (let i = 0; i < count; i++) {
+   257→    const math = randInt(40, 100); const science = randInt(35, 100); const english = randInt(45, 100); const history = randInt(40, 98); const art = randInt(50, 100); const avg = (math + science + english + history + art) / 5; const gradeLetter = avg >= 90 ? 'A' : avg >= 80 ? 'B' : avg >= 70 ? 'C' : avg >= 60 ? 'D' : 'F';
+   258→    data.push({ 'Student ID': `STU-${String(i + 1001).padStart(4, '0')}`, 'Name': `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`, 'Grade': pick(['9th','10th','11th','12th']), 'Math': math, 'Science': science, 'English': english, 'History': history, 'Art': art, 'Average': parseFloat(avg.toFixed(1)), 'Total': math + science + english + history + art, 'Grade Letter': gradeLetter, 'Status': gradeLetter === 'F' ? 'Failing' : avg < 70 ? 'At Risk' : 'Passing' });
+   259→  }
+   260→  return { data, headers, sheetName: 'Student Grades' };
+   261→}
+   262→
+   263→function generateContactData(prompt: string) {
+   264→  const count = parseRowCount(prompt, 30);
+   265→  const headers = ['Contact ID','Name','Email','Phone','Company','Title','City','Country','Lead Source','Last Contact','Deal Value','Stage'];
+   266→  const data: Record<string, unknown>[] = [];
+   267→  for (let i = 0; i < count; i++) {
+   268→    const first = pick(FIRST_NAMES); const last = pick(LAST_NAMES);
+   269→    data.push({ 'Contact ID': `CON-${String(i + 5001).padStart(4, '0')}`, 'Name': `${first} ${last}`, 'Email': genEmail(first, last), 'Phone': genPhone(), 'Company': pick(COMPANIES), 'Title': pick(['CEO','CTO','VP Sales','Director','Manager','Analyst','Consultant','Founder','COO','CFO']), 'City': pick(CITIES), 'Country': pick(COUNTRIES), 'Lead Source': pick(['Website','Referral','LinkedIn','Conference','Cold Outreach','Webinar','Partner','Advertisement']), 'Last Contact': randDate('2025-01-01', '2025-08-20'), 'Deal Value': Math.random() > 0.3 ? randInt(5000, 500000) : 0, 'Stage': pick(['Prospect','Qualified','Proposal','Negotiation','Closed Won','Closed Lost','Nurturing']) });
+   270→  }
+   271→  return { data, headers, sheetName: 'Contacts' };
+   272→}
+   273→
+   274→function generateSurveyData(prompt: string) {
+   275→  const count = parseRowCount(prompt, 30);
+   276→  const headers = ['Response ID','Date','Overall Satisfaction','Ease of Use','Customer Support','Value for Money','NPS Score','Would Recommend','Feature Most Liked','Biggest Pain Point','Comments'];
+   277→  const data: Record<string, unknown>[] = [];
+   278→  for (let i = 0; i < count; i++) {
+   279→    data.push({ 'Response ID': `SUR-${String(i + 3001).padStart(4, '0')}`, 'Date': randDate('2025-01-01', '2025-08-15'), 'Overall Satisfaction': pick(['Very Satisfied','Satisfied','Neutral','Dissatisfied','Very Dissatisfied']), 'Ease of Use': randInt(1, 5), 'Customer Support': randInt(1, 5), 'Value for Money': randInt(1, 5), 'NPS Score': randInt(0, 10), 'Would Recommend': pick(['Yes','Yes','Yes','Maybe','No']), 'Feature Most Liked': pick(['Dashboard','Reports','API Integration','Mobile App','Automation','Collaboration','Custom Fields','Analytics']), 'Biggest Pain Point': pick(['Slow loading','Missing features','Complex setup','Pricing','Limited integrations','Learning curve','No offline mode','Data export issues']), 'Comments': Math.random() > 0.4 ? pick(['Great product!','Could use improvement','Love the new update','Needs better documentation','Excellent support team','Too expensive for small teams','Would like more templates','Integration with Slack would be nice','The UI is intuitive','Response time is good'],'') : '' });
+   280→  }
+   281→  return { data, headers, sheetName: 'Survey Results' };
+   282→}
+   283→
+   284→function generateFitnessData(prompt: string) {
+   285→  const count = parseRowCount(prompt, 30);
+   286→  const headers = ['Date','Exercise','Duration (min)','Calories Burned','Steps','Distance (km)','Heart Rate Avg','Heart Rate Max','Sleep Hours','Water Intake (L)','Weight (kg)','Notes'];
+   287→  const data: Record<string, unknown>[] = [];
+   288→  let baseWeight = randFloat(60, 95);
+   289→  for (let i = 0; i < count; i++) {
+   290→    const exercise = pick(['Running','Cycling','Swimming','Weight Training','Yoga','HIIT','Walking','Rowing','Jump Rope','Pilates']);
+   291→    const duration = randInt(20, 90); const calories = duration * randInt(5, 15);
+   292→    const isCardio = ['Running','Cycling','Swimming','HIIT','Walking','Rowing','Jump Rope'].includes(exercise);
+   293→    baseWeight += randFloat(-0.3, 0.2);
+   294→    data.push({ 'Date': randDate('2025-06-01', '2025-08-20'), 'Exercise': exercise, 'Duration (min)': duration, 'Calories Burned': calories, 'Steps': isCardio ? randInt(3000, 15000) : randInt(1000, 5000), 'Distance (km)': isCardio ? parseFloat((duration * randFloat(0.05, 0.2)).toFixed(1)) : 0, 'Heart Rate Avg': randInt(90, 165), 'Heart Rate Max': randInt(140, 195), 'Sleep Hours': parseFloat(randFloat(5.5, 9.0).toFixed(1)), 'Water Intake (L)': parseFloat(randFloat(1.5, 4.0).toFixed(1)), 'Weight (kg)': parseFloat(baseWeight.toFixed(1)), 'Notes': pick(['','Felt great','Tired','New personal best','Easy session','Need more rest','Morning session','With training partner','','Post-workout meal skipped']) });
+   295→  }
+   296→  return { data, headers, sheetName: 'Fitness Tracker' };
+   297→}
+   298→
+   299→function generateRecipeData(prompt: string) {
+   300→  const count = parseRowCount(prompt, 20);
+   301→  const headers = ['Recipe ID','Recipe Name','Category','Cuisine','Prep Time (min)','Cook Time (min)','Servings','Calories Per Serving','Protein (g)','Carbs (g)','Fat (g)','Ingredients','Difficulty','Rating'];
+   302→  const recipes = [{ name: 'Grilled Chicken Salad', cuisine: 'American' },{ name: 'Spaghetti Bolognese', cuisine: 'Italian' },{ name: 'Chicken Tikka Masala', cuisine: 'Indian' },{ name: 'Sushi Roll Platter', cuisine: 'Japanese' },{ name: 'Beef Tacos', cuisine: 'Mexican' },{ name: 'Pad Thai', cuisine: 'Thai' },{ name: 'Caesar Salad', cuisine: 'French' },{ name: 'Falafel Wrap', cuisine: 'Mediterranean' },{ name: 'Beef Stew', cuisine: 'Irish' },{ name: 'Stir Fry Noodles', cuisine: 'Chinese' },{ name: 'Fish and Chips', cuisine: 'British' },{ name: 'Mushroom Risotto', cuisine: 'Italian' },{ name: 'Greek Salad', cuisine: 'Greek' },{ name: 'Tom Yum Soup', cuisine: 'Thai' },{ name: 'Kimchi Fried Rice', cuisine: 'Korean' }];
+   303→  const data: Record<string, unknown>[] = [];
+   304→  for (let i = 0; i < count; i++) {
+   305→    const recipe = recipes[i % recipes.length];
+   306→    data.push({ 'Recipe ID': `RCP-${String(i + 1).padStart(3, '0')}`, 'Recipe Name': i < recipes.length ? recipe.name : `${pick(['Grilled','Baked','Roasted','Pan-seared'])} ${pick(['Salmon','Lamb','Tofu','Shrimp','Pork'])} with ${pick(['Herbs','Vegetables','Rice','Pasta','Quinoa'])}`, 'Category': pick(['Main Course','Appetizer','Soup','Salad','Dessert','Side Dish','Breakfast']), 'Cuisine': recipe.cuisine, 'Prep Time (min)': randInt(5, 45), 'Cook Time (min)': randInt(10, 90), 'Servings': randInt(1, 8), 'Calories Per Serving': randInt(150, 800), 'Protein (g)': randInt(5, 60), 'Carbs (g)': randInt(10, 80), 'Fat (g)': randInt(3, 45), 'Ingredients': pickN(['Chicken breast','Olive oil','Garlic','Onion','Tomatoes','Rice','Bell peppers','Cheese','Lemon','Basil','Ginger','Soy sauce','Coconut milk','Chickpeas','Spinach'], randInt(4, 8)).join(', '), 'Difficulty': pick(['Easy','Easy','Medium','Medium','Hard']), 'Rating': parseFloat(randFloat(3.0, 5.0).toFixed(1)) });
+   307→  }
+   308→  return { data, headers, sheetName: 'Recipes' };
+   309→}
+   310→
+   311→function generateGenericData(prompt: string): { data: Record<string, unknown>[]; headers: string[]; sheetName: string } | null {
+   312→  const words = prompt.replace(/[^a-zA-Z0-9\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !['create','generate','make','build','excel','spreadsheet','sheet','table','with','that','has','containing','columns','rows','please','want','need','like','include','following','these','the','and','for','each','every','some','data','file','workbook','new','having'].includes(w.toLowerCase()));
+   313→  if (words.length < 2) return null;
+   314→  const headers = words.slice(0, 8); const count = parseRowCount(prompt, 15); const data: Record<string, unknown>[] = [];
+   315→  for (let i = 0; i < count; i++) {
+   316→    const row: Record<string, unknown> = {};
+   317→    for (const h of headers) {
+   318→      const hLower = h.toLowerCase();
+   319→      if (/id|code|num/.test(hLower)) row[h] = `${h.substring(0, 3).toUpperCase()}-${String(i + 1).padStart(4, '0')}`;
+   320→      else if (/name|title|desc/.test(hLower)) row[h] = `${h} ${i + 1}`;
+   321→      else if (/date|time|created|updated/.test(hLower)) row[h] = randDate('2024-01-01', '2025-08-20');
+   322→      else if (/price|cost|amount|revenue|salary|budget|total|value/.test(hLower)) row[h] = randFloat(10, 10000);
+   323→      else if (/email|mail/.test(hLower)) row[h] = `user${i + 1}@example.com`;
+   324→      else if (/phone|mobile|tel/.test(hLower)) row[h] = genPhone();
+   325→      else if (/city|country|location|address|state/.test(hLower)) row[h] = /country/.test(hLower) ? pick(COUNTRIES) : pick(CITIES);
+   326→      else if (/status|state|stage/.test(hLower)) row[h] = pick(STATUSES);
+   327→      else if (/category|type|kind|group/.test(hLower)) row[h] = pick(CATEGORIES);
+   328→      else if (/score|rate|rating|percent|grade/.test(hLower)) row[h] = randFloat(0, 100);
+   329→      else if (/quantity|qty|count|number|units/.test(hLower)) row[h] = randInt(1, 100);
+   330→      else row[h] = `Value ${i + 1}`;
+   331→    }
+   332→    data.push(row);
+   333→  }
+   334→  const sheetName = headers.slice(0, 2).map(h => h.charAt(0).toUpperCase() + h.slice(1)).join(' ');
+   335→  return { data, headers, sheetName: sheetName || 'Data' };
+   336→}
+   337→
+   338→// ===== AI-POWERED RESPONSE GENERATOR =====
+   339→async function callAI(systemPrompt: string, userMessage: string): Promise<string | null> {
+   340→  try {
+   341→    const zai = await getZAI();
+   342→    const completion = await zai.chat.completions.create({
+   343→      messages: [
+   344→        { role: 'assistant', content: systemPrompt },
+   345→        { role: 'user', content: userMessage },
+   346→      ],
+   347→      thinking: { type: 'disabled' },
+   348→    });
+   349→    return completion.choices[0]?.message?.content || null;
+   350→  } catch (err) {
+   351→    console.error('AI call failed:', err);
+   352→    return null;
+   353→  }
+   354→}
+   355→
+   356→function buildSystemPrompt(dataContext: string | null, headers: string[]): string {
+   357→  const bt = String.fromCharCode(96); // backtick character
+   358→  const dataSection = dataContext
+   359→    ? "\n\n" + dataContext + "\n\nIMPORTANT: You have access to the REAL data above. When the user asks about their data, compute actual statistics, reference specific values, and provide accurate analysis. Use markdown tables for structured output. Be thorough and specific."
+   360→    : '';
+   361→
+   362→  const colList = headers.length > 0 ? headers.map(h => bt + h + bt).join(', ') : 'none (no file uploaded)';
+   363→
+   364→  return "You are an expert Excel Copilot AI assistant embedded in a web application. You help users with:\n\n" +
+   365→    "1. **DATA ANALYSIS** (when data is loaded): Provide deep statistical analysis using the ACTUAL data shown below. Reference real column names, real values, and compute real statistics. Use markdown tables. Be specific — mention actual numbers, not vague descriptions.\n\n" +
+   366→    "2. **EXCEL FORMULAS**: Generate accurate Excel formulas using the user's actual column names. Format formulas in triple-backtick excel code blocks.\n\n" +
+   367→    "3. **DATA CLEANING**: Suggest specific cleanup operations for the user's actual data. Reference real column names and real issues.\n\n" +
+   368→    "4. **GENERAL EXCEL HELP**: Answer questions about Excel features, functions, and best practices.\n\n" +
+   369→    "RESPONSE FORMAT RULES:\n" +
+   370→    "- Use markdown formatting (headers, tables, bold, code blocks)\n" +
+   371→    "- For Excel formulas, use triple-backtick excel code blocks\n" +
+   372→    "- For data analysis, use markdown tables with real computed values\n" +
+   373→    "- Be concise but thorough — aim for actionable insights\n" +
+   374→    "- When referencing columns, use backtick notation like " + bt + "ColumnName" + bt + "\n" +
+   375→    "- NEVER make up data that isn't in the dataset\n" +
+   376→    "- If asked about data not loaded, say you need them to upload it\n\n" +
+   377→    "Available columns: " + colList + "\n" +
+   378→    dataSection;
+   379→}
+   380→
+   381→// ===== FAST LOCAL ANALYSIS (for common queries — no AI call needed) =====
+   382→function getRealSummary(stats: StatsInfo, headers: string[], data: Record<string, unknown>[]): string {
+   383→  const bt = String.fromCharCode(96);
+   384→  const missingPct = ((stats.missingCells / stats.totalCells) * 100).toFixed(1);
+   385→  const dupPct = stats.totalRows > 0 ? ((stats.duplicateRows / stats.totalRows) * 100).toFixed(1) : '0';
+   386→  let colDetails = '';
+   387→  for (const col of stats.columns) {
+   388→    const icon = { string: 'Aa', number: '#', date: 'D', boolean: 'T/F', mixed: '~', empty: '...' }[col.type] || '?';
+   389→    const nullBar = '█'.repeat(Math.round((col.nullCount / Math.max(stats.totalRows, 1)) * 15)) + '░'.repeat(Math.max(0, 15 - Math.round((col.nullCount / Math.max(stats.totalRows, 1)) * 15)));
+   390→    let extraInfo = '';
+   391→    if (col.type === 'number' && data.length > 0) {
+   392→      const nums = getNumericValues(col.name, data);
+   393→      if (nums.length > 0) extraInfo = ' | Min: ' + formatNum(Math.min(...nums)) + ' | Max: ' + formatNum(Math.max(...nums)) + ' | Mean: ' + formatNum(mean(nums));
+   394→    }
+   395→    if (col.type === 'string' && data.length > 0) {
+   396→      const textVals = getTextValues(col.name, data);
+   397→      if (textVals.length > 0) { const top3 = mode(textVals).slice(0, 3); extraInfo = ' | Top: ' + top3.map(t => '"' + t.value + '" (' + t.count + ')').join(', '); }
+   398→    }
+   399→    colDetails += '| ' + bt + col.name + bt + ' | ' + icon + ' ' + col.type + ' | ' + col.nonNull + '/' + stats.totalRows + ' | ' + col.unique + ' unique | ' + nullBar + ' ' + col.nullCount + ' null |' + extraInfo + '|\n';
+   400→  }
+   401→  let quality = 'Good'; const issues: string[] = [];
+   402→  if (parseFloat(missingPct) > 10) { quality = 'Fair'; issues.push(missingPct + '% missing values'); }
+   403→  if (parseFloat(missingPct) > 25) quality = 'Poor';
+   404→  if (stats.duplicateRows > 0) issues.push(stats.duplicateRows + ' duplicate rows');
+   405→  const mixedCols = stats.columns.filter(c => c.type === 'mixed');
+   406→  if (mixedCols.length > 0) issues.push(mixedCols.length + ' mixed-type columns');
+   407→  const emptyCols = stats.columns.filter(c => c.type === 'empty');
+   408→  if (emptyCols.length > 0) issues.push(emptyCols.length + ' empty columns');
+   409→  let correlationNote = '';
+   410→  if (data.length > 0) {
+   411→    const numCols = stats.columns.filter(c => c.type === 'number');
+   412→    if (numCols.length >= 2 && data.length >= 5) {
+   413→      const col1 = numCols[0].name; const col2 = numCols[1].name;
+   414→      const v1 = getNumericValues(col1, data); const v2 = getNumericValues(col2, data);
+   415→      const r = corrCol(v1, v2);
+   416→      const strength = Math.abs(r) > 0.7 ? 'strong' : Math.abs(r) > 0.4 ? 'moderate' : 'weak';
+   417→      correlationNote = '\n### Quick Correlation\n**' + bt + col1 + bt + ' vs ' + bt + col2 + bt + '**: r = ' + r.toFixed(3) + ' (' + strength + ' ' + (r > 0 ? 'positive' : 'negative') + ' correlation)';
+   418→    }
+   419→  }
+   420→  const issueStr = issues.length > 0 ? '**Issues Found:** ' + issues.join(', ') : '**No critical issues detected.**';
+   421→  return '## Dataset Summary — Real Analysis\n\n| Metric | Value |\n|--------|-------|\n| **Rows** | ' + stats.totalRows.toLocaleString() + ' |\n| **Columns** | ' + stats.totalCols + ' |\n| **Total Cells** | ' + stats.totalCells.toLocaleString() + ' |\n| **Missing Cells** | ' + stats.missingCells.toLocaleString() + ' (' + missingPct + '%) |\n| **Duplicate Rows** | ' + stats.duplicateRows + ' (' + dupPct + '%) |\n| **Data Quality** | ' + quality + ' |\n\n### Column Details (with real statistics)\n\n| Column | Type | Filled | Uniqueness | Nulls | Details |\n|--------|------|--------|-------------|-------|--------|\n' + colDetails + issueStr + correlationNote + '\n\n### Recommended Actions\n' + (issues.length > 0 ? issues.map(i => '- Fix: ' + i).join('\n') : '- Your data looks clean! Try deeper analysis like "Show top 10" or "Find patterns".') + '\n\nAsk me to **analyze specific columns**, **find correlations**, **detect outliers**, or **rank your data**!';
+   422→}
+   423→
+   424→// ===== MAIN HANDLER =====
+   425→export async function POST(request: NextRequest) {
+   426→  try {
+   427→    const { message, stats, headers, data, chatHistory } = (await request.json()) as {
+   428→      message: string;
+   429→      stats: StatsInfo | null;
+   430→      headers: string[];
+   431→      data?: Record<string, unknown>[] | null;
+   432→      chatHistory?: { role: string; content: string }[];
+   433→    };
+   434→
+   435→    if (!message || typeof message !== 'string' || !message.trim()) {
+   436→      return NextResponse.json({ response: 'Please type a question or instruction for me to help with.' });
+   437→    }
+   438→
+   439→    const trimmed = message.trim();
+   440→    const lowerMsg = trimmed.toLowerCase();
+   441→
+   442→    // === 1. EXCEL CREATION INTENT (no AI needed — local generator is better for this) ===
+   443→    const createIntent = detectCreateIntent(lowerMsg);
+   444→    if (createIntent) {
+   445→      const generated = generateExcelFromPrompt(trimmed);
+   446→      if (generated) {
+   447→        const previewRows = generated.data.slice(0, 3);
+   448→        const tableRows = previewRows.map(row => '| ' + generated.headers.map(h => String(row[h] ?? '')).join(' | ') + ' |').join('\n');
+   449→        const headerRow = '| ' + generated.headers.join(' | ') + ' |';
+   450→        const sepRow = '| ' + generated.headers.map(() => '---').join(' | ') + ' |';
+   451→        return NextResponse.json({
+   452→          response: "## Generated Excel: " + generated.sheetName + "\n\nI created a spreadsheet with **" + generated.data.length + " rows** and **" + generated.headers.length + " columns** based on your description.\n\n### Columns\n" + generated.headers.map(h => "- " + String.fromCharCode(96) + h + String.fromCharCode(96)).join("\n") + "\n\n### Preview (first 3 rows)\n" + headerRow + "\n" + sepRow + "\n" + tableRows + "\n\n### Download\nClick the button below to download the generated Excel file. You can then upload it for further analysis and cleaning!",
+   453→          generatedExcel: generated,
+   454→        });
+   455→      }
+   456→    }
+   457→
+   458→    // === 2. GREETINGS — quick local response ===
+   459→    if (/^\s*(hello|hi|hey|howdy|greetings|good\s*(morning|afternoon|evening)|yo|sup|hola)\b/i.test(lowerMsg)) {
+   460→      if (!stats) {
+   461→        return NextResponse.json({ response: `# Welcome to Excel Copilot\n\nI'm your **AI-powered Excel assistant**. I can:\n\n- **Analyze** your uploaded data with real statistics\n- **Create** Excel spreadsheets from descriptions\n- **Generate** formulas using your actual column names\n- **Clean** and transform your data\n- **Detect** outliers, patterns, and correlations\n\n**Upload a spreadsheet** or ask me to **create one** for you!` });
+   462→      }
+   463→      return NextResponse.json({ response: `Hello! I can see you have **${stats.totalRows} rows** and **${stats.totalCols} columns** loaded (${headers.slice(0, 4).join(', ')}${headers.length > 4 ? '...' : ''}).\n\nI have **full access to your actual data** and can perform real analysis. Try asking:\n- **"Summarize my data"** — Full statistical overview\n- **"Analyze [column name]"** — Deep column insights\n- **"Find patterns"** — Cross-column correlations\n- **"Show top 10 by [column]"** — Ranked views\n- **"Detect anomalies"** — Statistical outlier detection\n- **"Create a pivot summary"** — Aggregation tables\n\nI compute real statistics from your data, not just generic advice!` });
+   464→    }
+   465→
+   466→    // === 3. DATA-LOADED: Use AI for intelligent analysis ===
+   467→    if (stats && data && data.length > 0) {
+   468→      // Build compact data context for AI
+   469→      const dataContext = buildDataContext(stats, headers, data);
+   470→
+   471→      // For "summarize" — use fast local analysis (it's already excellent)
+   472→      if (/^\s*(summar|overview|describe|tell me about|inspect|profile)/i.test(lowerMsg)) {
+   473→        return NextResponse.json({ response: getRealSummary(stats, headers, data) });
+   474→      }
+   475→
+   476→      // For cleanup operations that should auto-apply
+   477→      if (lowerMsg.includes('trim') && lowerMsg.includes('whitespace')) {
+   478→        return NextResponse.json({
+   479→          response: `## Trim Whitespace\n\nTrimming leading/trailing spaces from all text columns in your **${stats.totalRows}-row** dataset.\n\nColumns affected: ${stats.columns.filter(c => c.type === 'string').map(c => '\\\u0060' + c.name + '\\\u0060').join(', ') || 'none (no text columns)'}\n\nApplying now...`,
+   480→          operation: 'trim_whitespace', operationLabel: 'Trim Whitespace',
+   481→        });
+   482→      }
+   483→      if (lowerMsg.includes('remove') && lowerMsg.includes('duplicate')) {
+   484→        return NextResponse.json({
+   485→          response: `## Remove Duplicates\n\nFound **${stats.duplicateRows}** duplicate rows out of **${stats.totalRows}** total rows (${((stats.duplicateRows / stats.totalRows) * 100).toFixed(1)}%).\n\nApplying removal now...`,
+   486→          operation: 'remove_duplicates', operationLabel: 'Remove Duplicates',
+   487→        });
+   488→      }
+   489→      if (lowerMsg.includes('remove') && lowerMsg.includes('empty')) {
+   490→        return NextResponse.json({
+   491→          response: `## Remove Empty Rows\n\nScanning all **${stats.totalRows}** rows for completely empty rows...\n\nApplying now...`,
+   492→          operation: 'remove_empty_rows', operationLabel: 'Remove Empty Rows',
+   493→        });
+   494→      }
+   495→
+   496→      // === AI-POWERED: All other data queries go through real AI ===
+   497→      const systemPrompt = buildSystemPrompt(dataContext, headers);
+   498→      const aiResponse = await callAI(systemPrompt, trimmed);
+   499→
+   500→      if (aiResponse) {
+   501→        return NextResponse.json({ response: aiResponse });
+   502→      }
+   503→
+   504→      // Fallback to local if AI fails
+   505→      return NextResponse.json({ response: getDefaultFallback(stats, headers, data) });
+   506→    }
+   507→
+   508→    // === 4. NO DATA LOADED: Use AI for general Excel questions ===
+   509→    try {
+   510→      const systemPrompt = buildSystemPrompt(null, headers);
+   511→      const aiResponse = await callAI(systemPrompt, trimmed);
+   512→
+   513→      if (aiResponse) {
+   514→        return NextResponse.json({ response: aiResponse });
+   515→      }
+   516→    } catch (aiErr) {
+   517→      console.error('No-data AI failed, using fallback:', aiErr);
+   518→    }
+   519→
+   520→    // Final fallback
+   521→    return NextResponse.json({ response: getDefaultNoDataFallback() });
+   522→  } catch (error) {
+   523→    console.error('Copilot error:', error);
+   524→    return NextResponse.json({ error: 'Failed to generate response' }, { status: 500 });
+   525→  }
+   526→}
+   527→
+   528→// ===== FALLBACK RESPONSES (used when AI is unavailable) =====
+   529→function getDefaultFallback(stats: StatsInfo, headers: string[], data: Record<string, unknown>[]): string {
+   530→  const bt = String.fromCharCode(96);
+   531→  return "I'm analyzing your **" + stats.totalRows + "-row, " + stats.totalCols + "-column** dataset.\n\n### Quick Analysis\n" + stats.columns.map(c => "- " + bt + c.name + bt + ": " + c.type + " (" + c.nonNull + " filled, " + c.unique + " unique)").join("\n") + "\n\nTry asking me to:\n- **Summarize my data** \u2014 Full statistical overview\n- **Analyze [column name]** \u2014 Deep dive with statistics\n- **Show top 10 by [column]** \u2014 Ranked results\n- **Find correlations** \u2014 Cross-column analysis\n- **Detect anomalies** \u2014 Outlier detection\n- **Generate a formula** \u2014 Custom Excel formulas";
+   532→}
+   533→function getDefaultNoDataFallback(): string {
+   534→  return `I can help you with Excel! Here's what to try:\n\n### Create Excel Files\n- "Create an employee spreadsheet with 30 rows"\n- "Generate a sales report table"\n- "Make a budget tracker for 12 months"\n\n### Formula Help\n- "How does XLOOKUP work?"\n- "Generate a SUMIF formula"\n- "Explain pivot tables"\n\n### With Uploaded Data (Real AI Analysis)\n- Upload a file and I'll analyze it with real statistics\n- Deep column analysis, correlations, outlier detection\n- Custom formulas using your actual column names\n\n**Upload a spreadsheet** or **ask me to create one**!`;
+   535→}
+   536→

@@ -25,16 +25,18 @@ interface AuthState {
   showInactivityModal: boolean;
   
   // Auth flow state
-  authView: 'login' | 'register' | 'verify-email' | 'verify-mfa' | null;
+  authView: 'login' | 'register' | 'verify-email' | 'verify-mfa' | 'forgot-password' | 'reset-password' | null;
   pendingUserId: string | null;
   pendingEmail: string | null;
   pendingOtp: string | null;
   pendingMfaCode: string | null;
   loginError: string | null;
   registerErrors: string[];
+  resetPasswordErrors: string[];
   remainingAttempts: number | null;
   isLocked: boolean;
   lockoutMinutes: number | null;
+  forgotPasswordEmail: string | null;
 
   // Actions
   setAuthView: (view: AuthState['authView']) => void;
@@ -49,6 +51,8 @@ interface AuthState {
   showInactivityWarning: () => void;
   dismissInactivityWarning: () => void;
   revokeOtherSessions: () => Promise<void>;
+  forgotPassword: (email: string) => Promise<void>;
+  resetPassword: (email: string, otp: string, newPassword: string) => Promise<void>;
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -66,11 +70,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   pendingMfaCode: null,
   loginError: null,
   registerErrors: [],
+  resetPasswordErrors: [],
   remainingAttempts: null,
   isLocked: false,
   lockoutMinutes: null,
+  forgotPasswordEmail: null,
 
-  setAuthView: (view) => set({ authView: view, loginError: null, registerErrors: [] }),
+  setAuthView: (view) => set({ authView: view, loginError: null, registerErrors: [], resetPasswordErrors: [] }),
 
   fetchCsrfToken: async () => {
     try {
@@ -300,10 +306,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       pendingMfaCode: null,
       loginError: null,
       registerErrors: [],
+      resetPasswordErrors: [],
       remainingAttempts: null,
       isLocked: false,
       lockoutMinutes: null,
       showInactivityModal: false,
+      forgotPasswordEmail: null,
     });
     get().fetchCsrfToken();
   },
@@ -322,6 +330,67 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const session = await get().checkSession();
     } catch {
       // ignore
+    }
+  },
+
+  forgotPassword: async (email) => {
+    set({ loginError: null, resetPasswordErrors: [] });
+    try {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        set({ loginError: data.error || 'Failed to send verification code.' });
+        return;
+      }
+
+      set({
+        pendingEmail: data.email,
+        pendingOtp: data.otp || null,
+        forgotPasswordEmail: data.email,
+        authView: 'reset-password',
+      });
+    } catch {
+      set({ loginError: 'Network error. Please check your connection.' });
+    }
+  },
+
+  resetPassword: async (email, otp, newPassword) => {
+    set({ resetPasswordErrors: [] });
+    const csrfToken = await get().fetchCsrfToken();
+
+    try {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp, newPassword, csrfToken }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        if (data.details) {
+          set({ resetPasswordErrors: data.details });
+        } else {
+          set({ loginError: data.error || 'Failed to reset password.' });
+        }
+        get().fetchCsrfToken();
+        return;
+      }
+
+      set({
+        authView: 'login',
+        pendingEmail: null,
+        pendingOtp: null,
+        forgotPasswordEmail: null,
+        loginError: null,
+        resetPasswordErrors: [],
+      });
+    } catch {
+      set({ loginError: 'Network error. Please try again.' });
     }
   },
 }));

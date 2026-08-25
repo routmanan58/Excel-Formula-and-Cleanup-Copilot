@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import {
   Settings, HelpCircle, Sparkles, Table2, Paintbrush, X,
   Upload, Search, Filter, ArrowUpDown, FileSpreadsheet,
-  Maximize2, Minimize2,
+  Maximize2, Minimize2, ArrowLeft,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { DataGrid } from '@/components/excel-copilot/DataGrid';
@@ -110,7 +110,17 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
             </span>
           )}
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex items-center gap-1.5">
+          {hasData && (
+            <button
+              onClick={resetData}
+              className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors flex items-center gap-1 text-[11px]"
+              title="Clear data & go back"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
           <button
             ref={filterBtnRef}
             onClick={handleFilterClick}
@@ -561,7 +571,7 @@ function ExcelCopilotApp() {
 
 // --- Cleaning Hub Panel ---
 function CleaningHubPanel() {
-  const { processedData, cleanupHistory, sendCopilotMessage, setChatOpen } = useExcelCopilotStore();
+  const { processedData, cleanupHistory, sendCopilotMessage, setChatOpen, resetData } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
 
   const cleaningActions = [
@@ -575,11 +585,23 @@ function CleaningHubPanel() {
 
   return (
     <div className="h-full flex flex-col overflow-y-auto scrollbar-thin p-6">
-      <div className="mb-6">
-        <h2 className="text-lg font-bold text-white mb-1">Cleaning Hub</h2>
-        <p className="text-xs text-[oklch(0.55_0.01_250)]">
-          {hasData ? 'Select an operation or ask the copilot' : 'Upload a file to access cleaning tools'}
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h2 className="text-lg font-bold text-white mb-1">Cleaning Hub</h2>
+          <p className="text-xs text-[oklch(0.55_0.01_250)]">
+            {hasData ? 'Select an operation or ask the copilot' : 'Upload a file to access cleaning tools'}
+          </p>
+        </div>
+        {hasData && (
+          <button
+            onClick={resetData}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded-lg transition-colors border border-[oklch(0.25_0.03_250/0.3)]"
+            title="Clear data & go back"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Clear</span>
+          </button>
+        )}
       </div>
 
       {hasData ? (

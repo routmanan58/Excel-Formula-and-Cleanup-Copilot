@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import {
   Send, Bot, User, Sparkles, Copy, Check, Trash2,
   FunctionSquare, Paintbrush, BarChart3, Zap, Shield,
-  RotateCcw, ArrowRight, Database, Eye, Trash,
+  RotateCcw, ArrowRight, ArrowLeft, Database, Eye, Trash,
   Calendar, Columns3, Table2, TrendingUp, Plus, Upload, FileSpreadsheet,
   X,
 } from 'lucide-react';
@@ -434,6 +434,40 @@ export function ChatPanel() {
     <div className="flex flex-col h-full relative">
       {/* Hidden file input for Plus button */}
       <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
+
+      {/* Chat Header with Back */}
+      <div className="h-10 border-b border-[oklch(0.25_0.03_250/0.3)] flex items-center justify-between px-4 bg-[oklch(0.10_0.015_250/0.6)] shrink-0">
+        <div className="flex items-center gap-2">
+          <Sparkles className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+          <span className="text-xs font-bold text-[oklch(0.70_0.02_250)]">AI Copilot</span>
+          {hasData && (
+            <span className="text-[10px] text-[oklch(0.45_0.01_250)] ml-1">
+              {processedData!.length} rows loaded
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {hasData && (
+            <button
+              onClick={resetData}
+              className="flex items-center gap-1 px-2 py-1 text-[11px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+              title="Clear data"
+            >
+              <ArrowLeft className="w-3 h-3" />
+              <span className="hidden sm:inline">Clear</span>
+            </button>
+          )}
+          {messages.length > 0 && (
+            <button
+              onClick={handleClearChat}
+              className="flex items-center gap-1 px-2 py-1 text-[11px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+              title="Clear chat"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* ===== Messages Area ===== */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-6 space-y-6 pb-28 lg:pb-6">
