@@ -4,7 +4,7 @@ import { useState, useRef } from 'react';
 import {
   Home, History, Zap, BarChart3, FileSpreadsheet,
   Settings, Upload, DollarSign, Paintbrush, Scissors,
-  FunctionSquare, RefreshCw, Trash2, X,
+  FunctionSquare, RefreshCw, Trash2, X, Database,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { SessionBar } from '@/components/auth/AuthPortal';
@@ -34,6 +34,8 @@ export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
 
   const hasData = processedData !== null && processedData.length > 0;
   const [activeNav, setActiveNav] = useState('home');
+  const [showDatasets, setShowDatasets] = useState(false);
+  const [datasets, setDatasets] = useState<Array<{id:string;name:string;description:string;rows:number;cols:number;category:string}>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = async (format: 'xlsx' | 'csv' = 'xlsx') => {
@@ -65,6 +67,37 @@ export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
 
   const handleUploadClick = () => {
     fileInputRef.current?.click();
+  };
+
+  const loadDatasets = async () => {
+    try {
+      const res = await fetch('/api/datasets');
+      if (res.ok) {
+        const data = await res.json();
+        setDatasets(data.datasets || []);
+      }
+    } catch { /* silent */ }
+  };
+
+  const handleLoadDataset = async (datasetId: string) => {
+    try {
+      const res = await fetch('/api/datasets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ datasetId }),
+      });
+      if (!res.ok) { showToast('Failed to load dataset'); return; }
+      const result = await res.json();
+      const { setFile, setRawData, setProcessedData, setStats, setHeaderRowIndex, setTotalRawRows } = useExcelCopilotStore.getState();
+      resetData();
+      setFile(result.fileName, 0, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      setRawData(result.data, result.headers);
+      setProcessedData(result.data);
+      setStats(result.stats);
+      setTotalRawRows(result.data.length);
+      addMessage('system', `**${result.fileName}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**.`);
+      showToast(`${result.fileName} loaded`);
+    } catch { showToast('Failed to load dataset'); }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -140,12 +173,47 @@ export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
               onClick={() => handleExport('xlsx')}
               className="flex-1 py-2 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.80_0.18_195)] transition-colors flex items-center justify-center gap-2"
             >
-              <span>Export</span>
+              <span>Export XLSX</span>
               <Upload className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => handleExport('csv')}
+              className="flex-1 py-2 bg-[oklch(0.14_0.02_250)] text-[oklch(0.75_0.18_195)] border border-[oklch(0.75_0.18_195/0.2)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.75_0.18_195/0.1)] transition-colors flex items-center justify-center gap-2"
+            >
+              <span>Export CSV</span>
             </button>
           </div>
         )}
       </div>
+
+      {/* Sample Datasets */}
+      <button
+        onClick={() => { if (!showDatasets) loadDatasets(); setShowDatasets(!showDatasets); }}
+        className="w-full flex items-center gap-2 px-3 py-2 mb-4 rounded-lg text-xs text-[oklch(0.55_0.10_195)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] transition-all"
+      >
+        <Database className="w-4 h-4" />
+        <span>Sample Datasets</span>
+      </button>
+      {showDatasets && datasets.length > 0 && (
+        <div className="mb-4 space-y-1.5">
+          {datasets.map((ds) => (
+            <button
+              key={ds.id}
+              onClick={() => handleLoadDataset(ds.id)}
+              className="w-full p-2.5 rounded-lg text-left bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.3)] transition-all group"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-white group-hover:text-[oklch(0.75_0.18_195)] transition-colors truncate">{ds.name}</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[oklch(0.75_0.18_195/0.1)] text-[oklch(0.75_0.18_195)] font-bold uppercase shrink-0 ml-2">{ds.category}</span>
+              </div>
+              <div className="flex gap-2 mt-1 text-[10px] text-[oklch(0.45_0.01_250)]">
+                <span>{ds.rows} rows</span>
+                <span>{ds.cols} cols</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Navigation */}
       <nav className="shrink-0">

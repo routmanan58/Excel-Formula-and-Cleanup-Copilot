@@ -1,0 +1,662 @@
+     1→'use client';
+     2→
+     3→import { useState, useRef, useCallback, useMemo } from 'react';
+     4→import {
+     5→  Settings, HelpCircle, Sparkles, Table2, Paintbrush, X,
+     6→  Upload, Search, Filter, ArrowUpDown, FileSpreadsheet,
+     7→  Maximize2, Minimize2, ArrowLeft,
+     8→} from 'lucide-react';
+     9→import { useExcelCopilotStore } from '@/lib/store';
+    10→import { DataGrid } from '@/components/excel-copilot/DataGrid';
+    11→import { ChatPanel } from '@/components/excel-copilot/ChatPanel';
+    12→import { FormulaBar } from '@/components/excel-copilot/FormulaBar';
+    13→import { AppSidebar } from '@/components/excel-copilot/AppSidebar';
+    14→import { AuthPortal } from '@/components/auth/AuthPortal';
+    15→import { AuthProvider } from '@/components/auth/AuthProvider';
+    16→import { useAuthStore } from '@/lib/auth-store';
+    17→import { motion, AnimatePresence } from 'framer-motion';
+    18→import { SessionBar } from '@/components/auth/AuthPortal';
+    19→import { SettingsModal, HelpModal, FilterPopover, Toast, useToast } from '@/components/excel-copilot/Modals';
+    20→
+    21→// --- Data Preview Panel (right side) ---
+    22→function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
+    23→  const {
+    24→    processedData, fileName, stats, resetData, addMessage, setChatOpen, headers,
+    25→    previewFilters, previewSortCol, previewSortDir,
+    26→    setPreviewSort,
+    27→  } = useExcelCopilotStore();
+    28→  const hasData = processedData !== null && processedData.length > 0;
+    29→  const [searchTerm, setSearchTerm] = useState('');
+    30→  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+    31→  const [showFilter, setShowFilter] = useState(false);
+    32→  const filterBtnRef = useRef<HTMLButtonElement>(null);
+    33→  const [filterRect, setFilterRect] = useState<DOMRect | null>(null);
+    34→  const { toast, showToast } = useToast();
+    35→
+    36→  const data = processedData || [];
+    37→
+    38→  // Apply all filters from store
+    39→  const filteredData = useMemo(() => {
+    40→    let result = data;
+    41→    // Text search
+    42→    if (searchTerm) {
+    43→      const lower = searchTerm.toLowerCase();
+    44→      result = result.filter((row) => Object.values(row).some((v) => String(v).toLowerCase().includes(lower)));
+    45→    }
+    46→    // Column filters
+    47→    for (const f of previewFilters) {
+    48→      result = result.filter((row) => {
+    49→        const cellVal = String(row[f.col] ?? '').toLowerCase();
+    50→        const val = f.val.toLowerCase();
+    51→        switch (f.op) {
+    52→          case 'contains': return cellVal.includes(val);
+    53→          case 'equals': return cellVal === val;
+    54→          case 'starts_with': return cellVal.startsWith(val);
+    55→          case 'ends_with': return cellVal.endsWith(val);
+    56→          case 'greater_than': return Number(row[f.col]) > Number(f.val);
+    57→          case 'less_than': return Number(row[f.col]) < Number(f.val);
+    58→          case 'not_empty': return row[f.col] !== null && row[f.col] !== undefined && row[f.col] !== '';
+    59→          case 'is_empty': return row[f.col] === null || row[f.col] === undefined || row[f.col] === '';
+    60→          default: return true;
+    61→        }
+    62→      });
+    63→    }
+    64→    return result;
+    65→  }, [data, searchTerm, previewFilters]);
+    66→
+    67→  // Apply sort from store
+    68→  const sortedData = useMemo(() => {
+    69→    if (!previewSortCol) return filteredData;
+    70→    return [...filteredData].sort((a, b) => {
+    71→      const aVal = a[previewSortCol];
+    72→      const bVal = b[previewSortCol];
+    73→      if (typeof aVal === 'number' && typeof bVal === 'number') {
+    74→        return previewSortDir === 'asc' ? aVal - bVal : bVal - aVal;
+    75→      }
+    76→      return previewSortDir === 'asc'
+    77→        ? String(aVal ?? '').localeCompare(String(bVal ?? ''))
+    78→        : String(bVal ?? '').localeCompare(String(aVal ?? ''));
+    79→    });
+    80→  }, [filteredData, previewSortCol, previewSortDir]);
+    81→
+    82→  const displayData = sortedData.slice(0, 50);
+    83→
+    84→  const formatCellValue = (val: unknown): string => {
+    85→    if (val === null || val === undefined || val === '') return '';
+    86→    return String(val);
+    87→  };
+    88→
+    89→  const handleFilterClick = () => {
+    90→    if (filterBtnRef.current) {
+    91→      setFilterRect(filterBtnRef.current.getBoundingClientRect());
+    92→    }
+    93→    setShowFilter(!showFilter);
+    94→  };
+    95→
+    96→  const handleSortClick = (col: string) => {
+    97→    setPreviewSort(col);
+    98→  };
+    99→
+   100→  return (
+   101→    <section className="flex-1 h-full flex flex-col overflow-hidden relative glass-panel">
+   102→      {/* Toolbar */}
+   103→      <div className="h-11 border-b border-[oklch(0.25_0.03_250/0.4)] flex items-center justify-between px-4 bg-[oklch(0.10_0.015_250)] shrink-0">
+   104→        <div className="flex items-center gap-3 text-xs text-[oklch(0.85_0.01_250)]">
+   105→          <Table2 className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+   106→          <span className="font-bold truncate">{fileName || 'No file loaded'}</span>
+   107→          {hasData && (
+   108→            <span className="text-[oklch(0.75_0.18_195)] px-2 py-0.5 bg-[oklch(0.75_0.18_195/0.1)] border border-[oklch(0.75_0.18_195/0.15)] rounded text-[10px] font-bold uppercase tracking-wider">
+   109→              Preview
+   110→            </span>
+   111→          )}
+   112→        </div>
+   113→        <div className="flex items-center gap-1.5">
+   114→          {hasData && (
+   115→            <button
+   116→              onClick={resetData}
+   117→              className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors flex items-center gap-1 text-[11px]"
+   118→              title="Clear data & go back"
+   119→            >
+   120→              <ArrowLeft className="w-3.5 h-3.5" />
+   121→              <span className="hidden sm:inline">Clear</span>
+   122→            </button>
+   123→          )}
+   124→          <button
+   125→            ref={filterBtnRef}
+   126→            onClick={handleFilterClick}
+   127→            className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+   128→            title="Filter columns"
+   129→          >
+   130→            <Filter className="w-4 h-4" />
+   131→          </button>
+   132→          <button
+   133→            onClick={() => {
+   134→              if (previewSortCol) { setPreviewSort(null); showToast('Sort cleared'); }
+   135→              else showToast('Click a column header to sort');
+   136→            }}
+   137→            className={`p-1.5 rounded transition-colors ${previewSortCol ? 'text-[oklch(0.75_0.18_195)] bg-[oklch(0.75_0.18_195/0.1)]' : 'text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)]'}`}
+   138→            title={previewSortCol ? `Sorted by ${previewSortCol} (${previewSortDir}) — click to clear` : 'Sort columns'}
+   139→          >
+   140→            <ArrowUpDown className="w-4 h-4" />
+   141→          </button>
+   142→          <button
+   143→            onClick={onFullscreen}
+   144→            className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+   145→            title="Fullscreen"
+   146→          >
+   147→            <Maximize2 className="w-4 h-4" />
+   148→          </button>
+   149→        </div>
+   150→      </div>
+   151→
+   152→      {/* Filter Popover */}
+   153→      <FilterPopover
+   154→        open={showFilter}
+   155→        onClose={() => { setShowFilter(false); setFilterRect(null); }}
+   156→        anchorRect={filterRect}
+   157→      />
+   158→
+   159→      {/* Active filter badges */}
+   160→      {previewFilters.length > 0 && (
+   161→        <div className="absolute top-12 left-4 right-4 z-20 flex items-center gap-1.5 flex-wrap">
+   162→          {previewFilters.map((f, i) => (
+   163→            <span
+   164→              key={i}
+   165→              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[oklch(0.75_0.18_195/0.1)] border border-[oklch(0.75_0.18_195/0.2)] text-[10px] text-[oklch(0.75_0.18_195)]"
+   166→            >
+   167→              <span className="font-medium">{f.col}</span>
+   168→              <span className="text-[oklch(0.55_0.01_250)]">{f.op.replace(/_/g, ' ')}</span>
+   169→              {f.val && <span>"{f.val}"</span>}
+   170→              <button
+   171→                onClick={() => useExcelCopilotStore.getState().removePreviewFilter(i)}
+   172→                className="ml-0.5 text-[oklch(0.50_0.01_250)] hover:text-white"
+   173→              >
+   174→                <X className="w-2.5 h-2.5" />
+   175→              </button>
+   176→            </span>
+   177→          ))}
+   178→        </div>
+   179→      )}
+   180→
+   181→      {/* Upload or Grid */}
+   182→      {hasData ? (
+   183→        <div className="flex-1 overflow-auto scrollbar-thin">
+   184→          {stats && (
+   185→            <div className="px-4 py-2.5 border-b border-[oklch(0.25_0.03_250/0.3)] bg-[oklch(0.10_0.015_250/0.5)] flex items-center gap-3 flex-wrap">
+   186→              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.totalRows.toLocaleString()} rows</span>
+   187→              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.totalCols} cols</span>
+   188→              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.missingCells} empty</span>
+   189→              <span className="text-[10px] font-mono text-[oklch(0.55_0.01_250)]">{stats.duplicateRows} dupes</span>
+   190→              <div className="flex-1" />
+   191→              <div className="relative">
+   192→                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-[oklch(0.45_0.01_250)]" />
+   193→                <input
+   194→                  type="text"
+   195→                  placeholder="Search..."
+   196→                  value={searchTerm}
+   197→                  onChange={(e) => setSearchTerm(e.target.value)}
+   198→                  className="h-6 pl-7 pr-2 text-[11px] rounded-md bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250/0.4)] text-white placeholder-[oklch(0.45_0.01_250)] focus:outline-none focus:border-[oklch(0.55_0.10_195)] w-36 transition-all"
+   199→                />
+   200→              </div>
+   201→            </div>
+   202→          )}
+   203→          <div className="p-3">
+   204→            <div className="bg-[oklch(0.10_0.015_250)] border border-[oklch(0.25_0.03_250/0.4)] shadow-lg shadow-black/30 rounded-lg overflow-hidden min-w-[500px]">
+   205→              <table className="w-full text-left border-collapse text-xs">
+   206→                <thead>
+   207→                  <tr className="bg-[oklch(0.14_0.02_250)] border-b border-[oklch(0.25_0.03_250/0.4)] text-[oklch(0.55_0.01_250)]">
+   208→                    <th className="py-2.5 px-3 font-semibold w-10 text-center border-r border-[oklch(0.25_0.03_250/0.3)]">#</th>
+   209→                    {headers.map((h) => (
+   210→                      <th
+   211→                        key={h}
+   212→                        onClick={() => handleSortClick(h)}
+   213→                        className="py-2.5 px-3 font-semibold border-r border-[oklch(0.25_0.03_250/0.3)] last:border-r-0 text-[oklch(0.70_0.02_250)] cursor-pointer hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.75_0.18_195/0.05)] transition-colors select-none"
+   214→                      >
+   215→                        <div className="flex items-center gap-1">
+   216→                          <span className="truncate">{h}</span>
+   217→                          {previewSortCol === h ? (
+   218→                            previewSortDir === 'asc'
+   219→                              ? <span className="text-[9px] text-[oklch(0.75_0.18_195)]">&#9650;</span>
+   220→                              : <span className="text-[9px] text-[oklch(0.75_0.18_195)]">&#9660;</span>
+   221→                          ) : (
+   222→                            <span className="text-[9px] text-[oklch(0.35_0.01_250)]">&#8693;</span>
+   223→                          )}
+   224→                        </div>
+   225→                      </th>
+   226→                    ))}
+   227→                  </tr>
+   228→                </thead>
+   229→                <tbody>
+   230→                  {displayData.map((row, i) => (
+   231→                    <tr
+   232→                      key={i}
+   233→                      onMouseEnter={() => setHoveredRow(i)}
+   234→                      onMouseLeave={() => setHoveredRow(null)}
+   235→                      onClick={() => {
+   236→                        const info = Object.entries(row)
+   237→                          .map(([k, v]) => `**${k}**: ${v === '' || v === null || v === undefined ? '_(empty)_' : v}`)
+   238→                          .join('\n');
+   239→                        addMessage('user', `Show me details of row ${i + 1}`);
+   240→                        addMessage('assistant', `**Row ${i + 1} details:**\n\n${info}`);
+   241→                        setChatOpen(true);
+   242→                      }}
+   243→                      className={`border-b border-[oklch(0.20_0.02_250/0.3)] hover:bg-[oklch(0.75_0.18_195/0.04)] transition-colors cursor-pointer ${
+   244→                        hoveredRow === i ? 'bg-[oklch(0.75_0.18_195/0.06)]' : ''
+   245→                      }`}
+   246→                    >
+   247→                      <td className="py-1.5 px-3 text-center text-[oklch(0.40_0.01_250)] border-r border-[oklch(0.20_0.02_250/0.3)] bg-[oklch(0.12_0.015_250)] font-mono text-[10px]">
+   248→                        {i + 1}
+   249→                      </td>
+   250→                      {headers.map((h) => {
+   251→                        const val = row[h];
+   252→                        const display = formatCellValue(val);
+   253→                        const isEmpty = display === '';
+   254→                        return (
+   255→                          <td
+   256→                            key={h}
+   257→                            className={`py-1.5 px-3 border-r border-[oklch(0.20_0.02_250/0.3)] last:border-r-0 overflow-hidden text-ellipsis whitespace-nowrap ${
+   258→                              isEmpty ? 'text-[oklch(0.30_0.02_250)]' : 'text-[oklch(0.85_0.01_250)]'
+   259→                            }`}
+   260→                            title={display}
+   261→                          >
+   262→                            {typeof val === 'number' ? <span className="font-mono">{display}</span> : display}
+   263→                          </td>
+   264→                        );
+   265→                      })}
+   266→                    </tr>
+   267→                  ))}
+   268→                </tbody>
+   269→              </table>
+   270→            </div>
+   271→            {(sortedData.length > 50 || previewFilters.length > 0 || searchTerm) && (
+   272→              <p className="text-[10px] text-[oklch(0.45_0.01_250)] mt-2 text-center">
+   273→                Showing {Math.min(50, sortedData.length)} of {sortedData.length}{sortedData.length !== data.length ? ` (filtered from ${data.length})` : ''} rows
+   274→                {previewFilters.length > 0 && (
+   275→                  <button
+   276→                    onClick={() => { useExcelCopilotStore.getState().clearPreviewFilters(); showToast('Filters cleared'); }}
+   277→                    className="ml-2 text-[oklch(0.65_0.22_25)] hover:underline"
+   278→                  >
+   279→                    Clear filters
+   280→                  </button>
+   281→                )}
+   282→              </p>
+   283→            )}
+   284→          </div>
+   285→        </div>
+   286→      ) : (
+   287→        <div className="flex-1 flex items-center justify-center p-6">
+   288→          <CompactUploadZone />
+   289→        </div>
+   290→      )}
+   291→
+   292→      <Toast message={toast} onClose={() => {}} />
+   293→    </section>
+   294→  );
+   295→}
+   296→
+   297→// --- Compact upload zone for the data panel ---
+   298→function CompactUploadZone() {
+   299→  const [isDragging, setIsDragging] = useState(false);
+   300→  const [error, setError] = useState<string | null>(null);
+   301→  const [isLoading, setIsLoading] = useState(false);
+   302→  const [activeFileType, setActiveFileType] = useState<string>('.xlsx,.xls,.csv');
+   303→  const {
+   304→    setFile, setRawData, setProcessedData, setStats, addMessage,
+   305→    setProcessing, resetData, setFileBuffer, setHeaderRowIndex, setTotalRawRows,
+   306→  } = useExcelCopilotStore();
+   307→
+   308→  const handleFile = async (file: File) => {
+   309→    setError(null);
+   310→    setIsLoading(true);
+   311→    setProcessing(true);
+   312→
+   313→    const formData = new FormData();
+   314→    formData.append('file', file);
+   315→
+   316→    try {
+   317→      const res = await fetch('/api/process-file', { method: 'POST', body: formData });
+   318→      if (!res.ok) { const err = await res.json(); setError(err.error || 'Failed to process file'); return; }
+   319→      const result = await res.json();
+   320→      resetData();
+   321→      setFile(file.name, file.size, file.type);
+   322→      setRawData(result.data, result.headers);
+   323→      setProcessedData(result.data);
+   324→      setStats(result.stats);
+   325→      const arrayBuf = await file.arrayBuffer();
+   326→      setFileBuffer(Array.from(new Uint8Array(arrayBuf)));
+   327→      if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
+   328→      if (result.totalRawRows) setTotalRawRows(result.totalRawRows);
+   329→      addMessage('system', `**${file.name}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`);
+   330→    } catch { setError('Failed to upload. Try again.'); }
+   331→    finally { setIsLoading(false); setProcessing(false); }
+   332→  };
+   333→
+   334→  const fileTypeChips = [
+   335→    { ext: '.xlsx', accept: '.xlsx' },
+   336→    { ext: '.xls', accept: '.xls' },
+   337→    { ext: '.csv', accept: '.csv' },
+   338→  ];
+   339→
+   340→  return (
+   341→    <div className="w-full max-w-sm mx-auto text-center">
+   342→      <div
+   343→        onDrop={(e) => { e.preventDefault(); setIsDragging(false); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
+   344→        onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+   345→        onDragLeave={(e) => { e.preventDefault(); setIsDragging(false); }}
+   346→        onClick={() => document.getElementById('compact-file-input')?.click()}
+   347→        className={`relative group cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-300 p-8 text-center
+   348→          ${isDragging
+   349→            ? 'border-[oklch(0.75_0.18_195)] bg-[oklch(0.75_0.18_195/0.08)] cyan-glow'
+   350→            : 'border-[oklch(0.30_0.04_250)] hover:border-[oklch(0.55_0.10_195)] hover:bg-[oklch(0.16_0.02_250/0.5)]'
+   351→          } glass-panel-light`}
+   352→      >
+   353→        <input
+   354→          id="compact-file-input"
+   355→          type="file"
+   356→          accept={activeFileType}
+   357→          onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); e.target.value = ''; }}
+   358→          className="hidden"
+   359→        />
+   360→        <motion.div animate={isDragging ? { scale: 1.05, y: -4 } : { scale: 1, y: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 20 }} className="flex flex-col items-center gap-3">
+   361→          <div className={`w-16 h-16 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+   362→            isDragging ? 'bg-[oklch(0.75_0.18_195/0.15)]' : 'bg-[oklch(0.18_0.03_250)]'
+   363→          }`}>
+   364→            {isLoading ? (
+   365→              <motion.div animate={{ rotate: 360 }} transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}>
+   366→                <Upload className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+   367→              </motion.div>
+   368→            ) : isDragging ? (
+   369→              <Upload className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+   370→            ) : (
+   371→              <FileSpreadsheet className="w-8 h-8 text-[oklch(0.55_0.10_195)]" />
+   372→            )}
+   373→          </div>
+   374→          <div>
+   375→            <p className="text-sm font-semibold text-white mb-1">
+   376→              {isDragging ? 'Drop here' : 'Upload Spreadsheet'}
+   377→            </p>
+   378→            <p className="text-xs text-[oklch(0.55_0.01_250)]">
+   379→              Drag & drop or click to browse
+   380→            </p>
+   381→          </div>
+   382→          {/* File type chips - clicking filters the file picker */}
+   383→          <div className="flex items-center gap-2 text-[10px]">
+   384→            {fileTypeChips.map((chip) => (
+   385→              <button
+   386→                key={chip.ext}
+   387→                type="button"
+   388→                onClick={(e) => {
+   389→                  e.stopPropagation();
+   390→                  setActiveFileType(chip.accept);
+   391→                  // Trigger file input with this filter
+   392→                  const input = document.getElementById('compact-file-input') as HTMLInputElement;
+   393→                  if (input) {
+   394→                    input.accept = chip.accept;
+   395→                    input.click();
+   396→                  }
+   397→                }}
+   398→                className={`px-2 py-0.5 rounded font-mono transition-all ${
+   399→                  activeFileType === chip.accept
+   400→                    ? 'bg-[oklch(0.75_0.18_195/0.15)] text-[oklch(0.75_0.18_195)] border border-[oklch(0.75_0.18_195/0.3)]'
+   401→                    : 'bg-[oklch(0.18_0.03_250)] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.70_0.02_250)]'
+   402→                }`}
+   403→              >
+   404→                {chip.ext}
+   405→              </button>
+   406→            ))}
+   407→          </div>
+   408→        </motion.div>
+   409→      </div>
+   410→      <AnimatePresence>
+   411→        {error && (
+   412→          <motion.div
+   413→            initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}
+   414→            className="mt-3 p-2.5 rounded-lg bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] flex items-center gap-2 text-xs"
+   415→          >
+   416→            <X className="w-3.5 h-3.5 text-[oklch(0.65_0.22_25)]" />
+   417→            <span className="text-[oklch(0.75_0.15_25)]">{error}</span>
+   418→          </motion.div>
+   419→        )}
+   420→      </AnimatePresence>
+   421→    </div>
+   422→  );
+   423→}
+   424→
+   425→// --- Main App ---
+   426→const MAIN_TABS = ['Chat', 'Data Grid', 'Cleaning Hub'] as const;
+   427→type MainTab = typeof MAIN_TABS[number];
+   428→
+   429→function ExcelCopilotApp() {
+   430→  const [activeTab, setActiveTab] = useState<MainTab>('Chat');
+   431→  const [showSettings, setShowSettings] = useState(false);
+   432→  const [showHelp, setShowHelp] = useState(false);
+   433→  const [isFullscreen, setIsFullscreen] = useState(false);
+   434→  const { processedData, isProcessing } = useExcelCopilotStore();
+   435→  const hasData = processedData !== null && processedData.length > 0;
+   436→
+   437→  const toggleFullscreen = useCallback(() => {
+   438→    setIsFullscreen(prev => !prev);
+   439→  }, []);
+   440→
+   441→  return (
+   442→    <div className={`h-screen w-screen flex flex-col overflow-hidden ${isFullscreen ? 'fixed inset-0 z-[80]' : ''}`}>
+   443→      {/* Ambient Background Effects */}
+   444→      <div className="fixed inset-0 pointer-events-none z-0">
+   445→        <div className="absolute top-0 left-1/4 w-[600px] h-[600px] rounded-full bg-[oklch(0.75_0.18_195/0.03)] blur-[120px]" />
+   446→        <div className="absolute bottom-0 right-1/4 w-[500px] h-[500px] rounded-full bg-[oklch(0.55_0.12_200/0.03)] blur-[100px]" />
+   447→      </div>
+   448→
+   449→      {/* Mobile Top Bar */}
+   450→      <nav className="md:hidden flex justify-between items-center w-full px-4 h-14 bg-[oklch(0.10_0.015_250/0.8)] backdrop-blur-xl border-b border-[oklch(0.25_0.03_250/0.3)] z-50">
+   451→        <span className="text-lg font-bold ai-gradient-text tracking-tight">Excel Copilot</span>
+   452→        <div className="flex gap-4">
+   453→          <button onClick={() => setShowSettings(true)} className="text-[oklch(0.75_0.18_195)]"><Settings className="w-5 h-5" /></button>
+   454→          <button onClick={() => setShowHelp(true)} className="text-[oklch(0.75_0.18_195)]"><HelpCircle className="w-5 h-5" /></button>
+   455→        </div>
+   456→      </nav>
+   457→
+   458→      {/* Mobile Tabs */}
+   459→      <div className="md:hidden flex w-full bg-[oklch(0.10_0.015_250/0.8)] border-b border-[oklch(0.25_0.03_250/0.3)] px-4 overflow-x-auto">
+   460→        <div className="flex gap-6 py-2">
+   461→          {MAIN_TABS.map((tab) => (
+   462→            <button
+   463→              key={tab}
+   464→              onClick={() => setActiveTab(tab)}
+   465→              className={`cursor-pointer whitespace-nowrap text-[10px] font-bold uppercase tracking-wider transition-colors ${
+   466→                activeTab === tab
+   467→                  ? 'text-[oklch(0.75_0.18_195)] border-b-2 border-[oklch(0.75_0.18_195)] pb-1'
+   468→                  : 'text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)]'
+   469→              }`}
+   470→            >
+   471→              {tab}
+   472→            </button>
+   473→          ))}
+   474→        </div>
+   475→      </div>
+   476→
+   477→      {/* Desktop Sidebar */}
+   478→      <AppSidebar onOpenSettings={() => setShowSettings(true)} />
+   479→
+   480→      {/* Fullscreen overlay exit button */}
+   481→      <AnimatePresence>
+   482→        {isFullscreen && (
+   483→          <motion.button
+   484→            initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
+   485→            onClick={toggleFullscreen}
+   486→            className="fixed top-4 right-4 z-[85] p-2 rounded-lg glass-panel text-[oklch(0.70_0.02_250)] hover:text-white transition-colors"
+   487→            title="Exit fullscreen"
+   488→          >
+   489→            <Minimize2 className="w-5 h-5" />
+   490→          </motion.button>
+   491→        )}
+   492→      </AnimatePresence>
+   493→
+   494→      {/* Main Content Area */}
+   495→      <main className={`flex-1 flex flex-col relative ${isFullscreen ? '' : 'md:ml-[300px]'} h-full overflow-hidden z-10`}>
+   496→        {/* Desktop Top Tab Bar */}
+   497→        <nav className="hidden md:flex justify-between items-center w-full px-6 h-14 bg-[oklch(0.10_0.015_250/0.8)] backdrop-blur-xl border-b border-[oklch(0.25_0.03_250/0.3)] z-30">
+   498→          <div className="flex gap-8 h-full items-center">
+   499→            {MAIN_TABS.map((tab) => (
+   500→              <button
+   501→                key={tab}
+   502→                onClick={() => setActiveTab(tab)}
+   503→                className={`flex flex-col justify-center h-full cursor-pointer text-[10px] font-bold uppercase tracking-wider transition-colors ${
+   504→                  activeTab === tab
+   505→                    ? 'text-[oklch(0.75_0.18_195)] border-b-2 border-[oklch(0.75_0.18_195)]'
+   506→                    : 'text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)]'
+   507→                }`}
+   508→              >
+   509→                {tab}
+   510→              </button>
+   511→            ))}
+   512→          </div>
+   513→          <div className="flex items-center gap-3">
+   514→            <button
+   515→              onClick={() => setShowSettings(true)}
+   516→              className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+   517→              title="Settings"
+   518→            >
+   519→              <Settings className="w-5 h-5" />
+   520→            </button>
+   521→            <button
+   522→              onClick={() => setShowHelp(true)}
+   523→              className="text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+   524→              title="Help"
+   525→            >
+   526→              <HelpCircle className="w-5 h-5" />
+   527→            </button>
+   528→            <div className={`w-2 h-2 rounded-full ${isProcessing ? 'bg-[oklch(0.80_0.18_85)] pulse-cyan' : 'bg-[oklch(0.65_0.15_160)]'}`} title={isProcessing ? 'Processing...' : 'Ready'} />
+   529→            <SessionBar />
+   530→          </div>
+   531→        </nav>
+   532→
+   533→        {/* Formula Bar */}
+   534→        {hasData && activeTab === 'Data Grid' && <FormulaBar />}
+   535→
+   536→        {/* Split View */}
+   537→        <div className={`flex-1 flex flex-col lg:flex-row overflow-hidden ${isFullscreen ? 'bg-[oklch(0.08_0.01_250)]' : ''}`}>
+   538→          {/* Chat Section */}
+   539→          <section className={`flex-[1.2] flex flex-col h-full border-r border-[oklch(0.25_0.03_250/0.3)] relative glass-panel ${isFullscreen ? 'hidden lg:flex' : ''}`}>
+   540→            <ChatPanel />
+   541→          </section>
+   542→
+   543→          {/* Data Section */}
+   544→          {activeTab === 'Chat' && (
+   545→            <DataPreviewPanel onFullscreen={toggleFullscreen} />
+   546→          )}
+   547→          {activeTab === 'Data Grid' && hasData && (
+   548→            <section className="flex-1 h-full flex flex-col overflow-hidden">
+   549→              <DataGrid />
+   550→            </section>
+   551→          )}
+   552→          {activeTab === 'Data Grid' && !hasData && (
+   553→            <section className="flex-1 h-full flex flex-col overflow-hidden">
+   554→              <DataPreviewPanel onFullscreen={toggleFullscreen} />
+   555→            </section>
+   556→          )}
+   557→          {activeTab === 'Cleaning Hub' && (
+   558→            <section className="flex-1 h-full flex flex-col overflow-hidden">
+   559→              <CleaningHubPanel />
+   560→            </section>
+   561→          )}
+   562→        </div>
+   563→      </main>
+   564→
+   565→      {/* Global Modals */}
+   566→      <SettingsModal open={showSettings} onClose={() => setShowSettings(false)} />
+   567→      <HelpModal open={showHelp} onClose={() => setShowHelp(false)} />
+   568→    </div>
+   569→  );
+   570→}
+   571→
+   572→// --- Cleaning Hub Panel ---
+   573→function CleaningHubPanel() {
+   574→  const { processedData, cleanupHistory, sendCopilotMessage, setChatOpen, resetData } = useExcelCopilotStore();
+   575→  const hasData = processedData !== null && processedData.length > 0;
+   576→
+   577→  const cleaningActions = [
+   578→    { label: 'Remove Duplicates', desc: 'Find and eliminate duplicate rows', prompt: 'Find and remove duplicate rows', color: 'oklch(0.65 0.22 25)' },
+   579→    { label: 'Fix Empty Cells', desc: 'Fill or remove missing values', prompt: 'Fix empty cells in the data', color: 'oklch(0.75 0.18 195)' },
+   580→    { label: 'Standardize Formats', desc: 'Normalize dates, currencies, text case', prompt: 'Standardize all column formats', color: 'oklch(0.65 0.15 180)' },
+   581→    { label: 'Trim Whitespace', desc: 'Remove leading/trailing spaces', prompt: 'Trim whitespace from all text columns', color: 'oklch(0.80 0.12 80)' },
+   582→    { label: 'Remove Outliers', desc: 'Detect and flag statistical outliers', prompt: 'Detect and remove outliers', color: 'oklch(0.70 0.15 200)' },
+   583→    { label: 'Normalize Text', desc: 'Fix capitalization and encoding', prompt: 'Normalize text columns (proper case, fix encoding)', color: 'oklch(0.75 0.15 300)' },
+   584→  ];
+   585→
+   586→  return (
+   587→    <div className="h-full flex flex-col overflow-y-auto scrollbar-thin p-6">
+   588→      <div className="flex items-center justify-between mb-6">
+   589→        <div>
+   590→          <h2 className="text-lg font-bold text-white mb-1">Cleaning Hub</h2>
+   591→          <p className="text-xs text-[oklch(0.55_0.01_250)]">
+   592→            {hasData ? 'Select an operation or ask the copilot' : 'Upload a file to access cleaning tools'}
+   593→          </p>
+   594→        </div>
+   595→        {hasData && (
+   596→          <button
+   597→            onClick={resetData}
+   598→            className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded-lg transition-colors border border-[oklch(0.25_0.03_250/0.3)]"
+   599→            title="Clear data & go back"
+   600→          >
+   601→            <ArrowLeft className="w-3.5 h-3.5" />
+   602→            <span>Clear</span>
+   603→          </button>
+   604→        )}
+   605→      </div>
+   606→
+   607→      {hasData ? (
+   608→        <div className="grid grid-cols-2 gap-3">
+   609→          {cleaningActions.map((action) => (
+   610→            <motion.button
+   611→              key={action.label}
+   612→              whileHover={{ scale: 1.02 }}
+   613→              whileTap={{ scale: 0.98 }}
+   614→              onClick={() => { sendCopilotMessage(action.prompt); setChatOpen(true); }}
+   615→              className="p-4 rounded-xl text-left transition-all group cursor-pointer bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.3)]"
+   616→            >
+   617→              <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style={{ background: action.color.replace(')', ' / 0.12)') }}>
+   618→                <Paintbrush className="w-5 h-5" style={{ color: action.color }} />
+   619→              </div>
+   620→              <h3 className="text-sm font-semibold text-white mb-1 group-hover:text-[oklch(0.75_0.18_195)] transition-colors">
+   621→                {action.label}
+   622→              </h3>
+   623→              <p className="text-[11px] text-[oklch(0.50_0.01_250)] leading-relaxed">{action.desc}</p>
+   624→            </motion.button>
+   625→          ))}
+   626→        </div>
+   627→      ) : (
+   628→        <div className="flex-1 flex items-center justify-center">
+   629→          <p className="text-sm text-[oklch(0.45_0.01_250)]">Upload a file to see cleaning options</p>
+   630→        </div>
+   631→      )}
+   632→
+   633→      {cleanupHistory.length > 0 && (
+   634→        <div className="mt-8">
+   635→          <h3 className="text-[10px] font-bold text-[oklch(0.50_0.01_250)] uppercase tracking-wider mb-3">Recent Actions</h3>
+   636→          <div className="flex flex-col gap-2">
+   637→            {cleanupHistory.slice(0, 5).map((action) => (
+   638→              <div key={action.id} className="p-3 rounded-lg bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)]">
+   639→                <div className="flex items-center justify-between">
+   640→                  <span className="text-xs font-semibold text-[oklch(0.85_0.01_250)]">{action.label}</span>
+   641→                  <span className="text-[10px] text-[oklch(0.45_0.01_250)]">{action.affectedRows} rows</span>
+   642→                </div>
+   643→                <p className="text-[10px] text-[oklch(0.50_0.01_250)] mt-0.5">{action.description}</p>
+   644→              </div>
+   645→            ))}
+   646→          </div>
+   647→        </div>
+   648→      )}
+   649→    </div>
+   650→  );
+   651→}
+   652→
+   653→export default function Page() {
+   654→  const { isAuthenticated } = useAuthStore();
+   655→
+   656→  return (
+   657→    <AuthProvider>
+   658→      {isAuthenticated ? <ExcelCopilotApp /> : <AuthPortal />}
+   659→    </AuthProvider>
+   660→  );
+   661→}
+   662→

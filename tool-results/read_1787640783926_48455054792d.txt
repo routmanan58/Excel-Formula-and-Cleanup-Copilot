@@ -1,0 +1,1241 @@
+     1→     1→'use client';
+     2→     2→
+     3→     3→import { useState, useMemo, useEffect } from 'react';
+     4→     4→import { motion, AnimatePresence } from 'framer-motion';
+     5→     5→import {
+     6→     6→  Sparkles,
+     7→     7→  Mail,
+     8→     8→  Lock,
+     9→     9→  User,
+    10→    10→  Eye,
+    11→    11→  EyeOff,
+    12→    12→  ArrowRight,
+    13→    13→  Shield,
+    14→    14→  AlertTriangle,
+    15→    15→  Clock,
+    16→    16→  LogOut,
+    17→    17→  Monitor,
+    18→    18→  ChevronRight,
+    19→    19→  RefreshCw,
+    20→    20→  X,
+    21→    21→  ArrowLeft,
+    22→    22→  CheckCircle2,
+    23→    23→  KeyRound,
+    24→    24→} from 'lucide-react';
+    25→    25→import { useAuthStore } from '@/lib/auth-store';
+    26→    26→
+    27→    27→interface PasswordValidation {
+    28→    28→  valid: boolean;
+    29→    29→  errors: string[];
+    30→    30→  strength: number;
+    31→    31→}
+    32→    32→
+    33→    33→// Client-side password validation (mirrors server-side logic)
+    34→    34→function clientValidatePassword(password: string, userName?: string, userEmail?: string): PasswordValidation {
+    35→    35→  const errors: string[] = [];
+    36→    36→  let strength = 0;
+    37→    37→
+    38→    38→  if (password.length < 8) errors.push('Minimum 8 characters required');
+    39→    39→  else if (password.length >= 12) strength += 1;
+    40→    40→  else strength += 0.5;
+    41→    41→
+    42→    42→  if (!/[A-Z]/.test(password)) errors.push('At least one uppercase letter required');
+    43→    43→  else strength += 0.5;
+    44→    44→
+    45→    45→  if (!/[a-z]/.test(password)) errors.push('At least one lowercase letter required');
+    46→    46→  else strength += 0.5;
+    47→    47→
+    48→    48→  if (!/[0-9]/.test(password)) errors.push('At least one number required');
+    49→    49→  else strength += 0.5;
+    50→    50→
+    51→    51→  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(password)) errors.push('At least one special character required');
+    52→    52→  else strength += 0.5;
+    53→    53→
+    54→    54→  const common = ['password','password123','123456','12345678','qwerty','abc123','monkey','master','dragon','login','princess','football','shadow','sunshine','trustno1','iloveyou','batman','access','hello','charlie','donald','1234567','letmein','welcome','admin','passw0rd','p@ssword'];
+    55→    55→  if (common.includes(password.toLowerCase())) {
+    56→    56→    errors.push('This password is too common. Choose a more unique password.');
+    57→    57→    strength = 0;
+    58→    58→  }
+    59→    59→
+    60→    60→  const namePart = (userName || '').toLowerCase().split(' ')[0];
+    61→    61→  const emailPart = (userEmail || '').split('@')[0].toLowerCase();
+    62→    62→  if (namePart && namePart.length > 2 && password.toLowerCase().includes(namePart)) {
+    63→    63→    errors.push('Password must not contain your name');
+    64→    64→  }
+    65→    65→  if (emailPart && emailPart.length > 2 && password.toLowerCase().includes(emailPart)) {
+    66→    66→    errors.push('Password must not contain your email');
+    67→    67→  }
+    68→    68→
+    69→    69→  strength = Math.min(4, Math.round(strength));
+    70→    70→  return { valid: errors.length === 0, errors, strength };
+    71→    71→}
+    72→    72→
+    73→    73→// ===================== PASSWORD STRENGTH METER =====================
+    74→    74→function PasswordStrengthMeter({ validation }: { validation: PasswordValidation | null }) {
+    75→    75→  if (!validation) return null;
+    76→    76→  const labels = ['', 'Weak', 'Fair', 'Good', 'Strong', 'Excellent'];
+    77→    77→  const colors = ['', 'oklch(0.65 0.22 25)', 'oklch(0.75 0.18 85)', 'oklch(0.75 0.15 160)', 'oklch(0.65 0.15 180)', 'oklch(0.65 0.22 145)'];
+    78→    78→
+    79→    79→  return (
+    80→    80→    <div className="mt-2 space-y-1.5">
+    81→    81→      <div className="flex items-center justify-between">
+    82→    82→        <span className="text-[11px] text-[oklch(0.50_0.01_250)]">Password Strength</span>
+    83→    83→        <span className="text-[11px] font-medium" style={{ color: colors[validation.strength] || colors[1] }}>
+    84→    84→          {labels[validation.strength] || 'Too short'}
+    85→    85→        </span>
+    86→    86→      </div>
+    87→    87→      <div className="flex gap-1">
+    88→    88→        {[1, 2, 3, 4].map((i) => (
+    89→    89→          <div
+    90→    90→            key={i}
+    91→    91→            className="h-1 flex-1 rounded-full transition-all duration-300"
+    92→    92→            style={{
+    93→    93→              backgroundColor: i <= validation.strength ? colors[validation.strength] : 'oklch(0.22 0.03 250)',
+    94→    94→            }}
+    95→    95→          />
+    96→    96→        ))}
+    97→    97→      </div>
+    98→    98→    </div>
+    99→    99→  );
+   100→   100→}
+   101→   101→
+   102→   102→// ===================== BACK BUTTON =====================
+   103→   103→function BackButton({ onClick, label }: { onClick: () => void; label?: string }) {
+   104→   104→  return (
+   105→   105→    <button
+   106→   106→      type="button"
+   107→   107→      onClick={onClick}
+   108→   108→      className="flex items-center gap-1.5 text-xs text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors mb-6 group"
+   109→   109→    >
+   110→   110→      <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
+   111→   111→      <span>{label || 'Back'}</span>
+   112→   112→    </button>
+   113→   113→  );
+   114→   114→}
+   115→   115→
+   116→   116→// ===================== LOGIN FORM =====================
+   117→   117→function LoginForm() {
+   118→   118→  const [email, setEmail] = useState('');
+   119→   119→  const [password, setPassword] = useState('');
+   120→   120→  const [showPassword, setShowPassword] = useState(false);
+   121→   121→  const [isSubmitting, setIsSubmitting] = useState(false);
+   122→   122→  const { login, loginError, remainingAttempts, isLocked, lockoutMinutes, setAuthView, clearErrors } = useAuthStore();
+   123→   123→
+   124→   124→  const handleSubmit = async (e: React.FormEvent) => {
+   125→   125→    e.preventDefault();
+   126→   126→    if (isSubmitting || isLocked) return;
+   127→   127→    setIsSubmitting(true);
+   128→   128→    await login(email, password);
+   129→   129→    setIsSubmitting(false);
+   130→   130→  };
+   131→   131→
+   132→   132→  return (
+   133→   133→    <motion.div
+   134→   134→      initial={{ opacity: 0, y: 20 }}
+   135→   135→      animate={{ opacity: 1, y: 0 }}
+   136→   136→      exit={{ opacity: 0, y: -20 }}
+   137→   137→      className="w-full max-w-md"
+   138→   138→    >
+   139→   139→      <div className="text-center mb-8">
+   140→   140→        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_195/0.12)] flex items-center justify-center mx-auto mb-4 cyan-glow">
+   141→   141→          <Sparkles className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+   142→   142→        </div>
+   143→   143→        <h1 className="text-2xl font-bold text-white mb-2">Welcome Back</h1>
+   144→   144→        <p className="text-sm text-[oklch(0.50_0.01_250)]">Sign in to your Excel Copilot account</p>
+   145→   145→      </div>
+   146→   146→
+   147→   147→      <form onSubmit={handleSubmit} className="space-y-4">
+   148→   148→        {/* Email */}
+   149→   149→        <div className="space-y-2">
+   150→   150→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Email Address</label>
+   151→   151→          <div className="relative">
+   152→   152→            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   153→   153→            <input
+   154→   154→              type="email"
+   155→   155→              value={email}
+   156→   156→              onChange={(e) => { setEmail(e.target.value); clearErrors(); }}
+   157→   157→              placeholder="you@example.com"
+   158→   158→              required
+   159→   159→              autoComplete="email"
+   160→   160→              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   161→   161→            />
+   162→   162→          </div>
+   163→   163→        </div>
+   164→   164→
+   165→   165→        {/* Password */}
+   166→   166→        <div className="space-y-2">
+   167→   167→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Password</label>
+   168→   168→          <div className="relative">
+   169→   169→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   170→   170→            <input
+   171→   171→              type={showPassword ? 'text' : 'password'}
+   172→   172→              value={password}
+   173→   173→              onChange={(e) => { setPassword(e.target.value); clearErrors(); }}
+   174→   174→              placeholder="Enter your password"
+   175→   175→              required
+   176→   176→              autoComplete="current-password"
+   177→   177→              className="w-full h-11 pl-10 pr-12 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   178→   178→            />
+   179→   179→            <button
+   180→   180→              type="button"
+   181→   181→              onClick={() => setShowPassword(!showPassword)}
+   182→   182→              className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.40_0.01_250)] hover:text-[oklch(0.60_0.01_250)] transition-colors"
+   183→   183→            >
+   184→   184→              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+   185→   185→            </button>
+   186→   186→          </div>
+   187→   187→        </div>
+   188→   188→
+   189→   189→        {/* Forgot Password Link */}
+   190→   190→        <div className="flex justify-end">
+   191→   191→          <button
+   192→   192→            type="button"
+   193→   193→            onClick={() => { clearErrors(); setAuthView('forgot-password'); }}
+   194→   194→            className="text-xs text-[oklch(0.55_0.10_195)] hover:text-[oklch(0.75_0.18_195)] transition-colors"
+   195→   195→          >
+   196→   196→            Forgot password?
+   197→   197→          </button>
+   198→   198→        </div>
+   199→   199→
+   200→   200→        {/* Error Messages */}
+   201→   201→        <AnimatePresence>
+   202→   202→          {loginError && (
+   203→   203→            <motion.div
+   204→   204→              initial={{ opacity: 0, height: 0 }}
+   205→   205→              animate={{ opacity: 1, height: 'auto' }}
+   206→   206→              exit={{ opacity: 0, height: 0 }}
+   207→   207→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+   208→   208→            >
+   209→   209→              <div className="flex items-start gap-2">
+   210→   210→                <AlertTriangle className="w-4 h-4 text-[oklch(0.65_0.22_25)] mt-0.5 shrink-0" />
+   211→   211→                <div>
+   212→   212→                  <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>
+   213→   213→                  {remainingAttempts !== null && remainingAttempts > 0 && (
+   214→   214→                    <p className="text-xs text-[oklch(0.60_0.08_25)] mt-1">
+   215→   215→                      {remainingAttempts} attempt{remainingAttempts !== 1 ? 's' : ''} remaining
+   216→   216→                    </p>
+   217→   217→                  )}
+   218→   218→                </div>
+   219→   219→              </div>
+   220→   220→            </motion.div>
+   221→   221→          )}
+   222→   222→        </AnimatePresence>
+   223→   223→
+   224→   224→        {/* Account Lockout */}
+   225→   225→        <AnimatePresence>
+   226→   226→          {isLocked && (
+   227→   227→            <motion.div
+   228→   228→              initial={{ opacity: 0, height: 0 }}
+   229→   229→              animate={{ opacity: 1, height: 'auto' }}
+   230→   230→              exit={{ opacity: 0, height: 0 }}
+   231→   231→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.3)] p-4"
+   232→   232→            >
+   233→   233→              <div className="flex items-start gap-3">
+   234→   234→                <div className="w-8 h-8 rounded-lg bg-[oklch(0.65_0.22_25/0.2)] flex items-center justify-center shrink-0">
+   235→   235→                  <Lock className="w-4 h-4 text-[oklch(0.65_0.22_25)]" />
+   236→   236→                </div>
+   237→   237→                <div>
+   238→   238→                  <p className="text-sm font-medium text-[oklch(0.85_0.10_25)]">Account Temporarily Locked</p>
+   239→   239→                  <p className="text-xs text-[oklch(0.60_0.08_25)] mt-1">
+   240→   240→                    For security, your account has been locked. Please try again in {lockoutMinutes} minutes.
+   241→   241→                  </p>
+   242→   242→                </div>
+   243→   243→              </div>
+   244→   244→            </motion.div>
+   245→   245→          )}
+   246→   246→        </AnimatePresence>
+   247→   247→
+   248→   248→        {/* Submit */}
+   249→   249→        <button
+   250→   250→          type="submit"
+   251→   251→          disabled={isSubmitting || isLocked || !email.trim() || !password.trim()}
+   252→   252→          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+   253→   253→        >
+   254→   254→          {isSubmitting ? (
+   255→   255→            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+   256→   256→          ) : (
+   257→   257→            <>
+   258→   258→              Sign In
+   259→   259→              <ArrowRight className="w-4 h-4" />
+   260→   260→            </>
+   261→   261→          )}
+   262→   262→        </button>
+   263→   263→      </form>
+   264→   264→
+   265→   265→      {/* Security Indicators */}
+   266→   266→      <div className="mt-6 flex items-center justify-center gap-4 text-[10px] text-[oklch(0.40_0.01_250)]">
+   267→   267→        <div className="flex items-center gap-1"><Shield className="w-3 h-3" /> Encrypted</div>
+   268→   268→        <div className="flex items-center gap-1"><Lock className="w-3 h-3" /> Secure Session</div>
+   269→   269→        <div className="flex items-center gap-1"><Clock className="w-3 h-3" /> 30 min Timeout</div>
+   270→   270→      </div>
+   271→   271→
+   272→   272→      {/* Switch to Register */}
+   273→   273→      <p className="mt-6 text-center text-sm text-[oklch(0.50_0.01_250)]">
+   274→   274→        Don&apos;t have an account?{' '}
+   275→   275→        <button
+   276→   276→          onClick={() => setAuthView('register')}
+   277→   277→          className="text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] font-medium transition-colors"
+   278→   278→        >
+   279→   279→          Create Account
+   280→   280→        </button>
+   281→   281→      </p>
+   282→   282→    </motion.div>
+   283→   283→  );
+   284→   284→}
+   285→   285→
+   286→   286→// ===================== REGISTER FORM =====================
+   287→   287→function RegisterForm() {
+   288→   288→  const [name, setName] = useState('');
+   289→   289→  const [email, setEmail] = useState('');
+   290→   290→  const [password, setPassword] = useState('');
+   291→   291→  const [confirmPassword, setConfirmPassword] = useState('');
+   292→   292→  const [showPassword, setShowPassword] = useState(false);
+   293→   293→  const [isSubmitting, setIsSubmitting] = useState(false);
+   294→   294→  const { register, registerErrors, setAuthView } = useAuthStore();
+   295→   295→  const passwordValidation = useMemo(() => {
+   296→   296→    if (password.length > 0) {
+   297→   297→      return clientValidatePassword(password, name || undefined, email || undefined);
+   298→   298→    }
+   299→   299→    return null;
+   300→   300→  }, [password, name, email]);
+   301→   301→
+   302→   302→  const handleSubmit = async (e: React.FormEvent) => {
+   303→   303→    e.preventDefault();
+   304→   304→    if (isSubmitting) return;
+   305→   305→
+   306→   306→    if (password !== confirmPassword) {
+   307→   307→      useAuthStore.setState({ registerErrors: ['Passwords do not match'] });
+   308→   308→      return;
+   309→   309→    }
+   310→   310→
+   311→   311→    if (passwordValidation && !passwordValidation.valid) {
+   312→   312→      useAuthStore.setState({ registerErrors: passwordValidation.errors });
+   313→   313→      return;
+   314→   314→    }
+   315→   315→
+   316→   316→    setIsSubmitting(true);
+   317→   317→    await register(name, email, password);
+   318→   318→    setIsSubmitting(false);
+   319→   319→  };
+   320→   320→
+   321→   321→  const SPECIAL_CHAR_REGEX = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/;
+   322→   322→  const hasSpecialChar = SPECIAL_CHAR_REGEX.test(password);
+   323→   323→
+   324→   324→  return (
+   325→   325→    <motion.div
+   326→   326→      initial={{ opacity: 0, y: 20 }}
+   327→   327→      animate={{ opacity: 1, y: 0 }}
+   328→   328→      exit={{ opacity: 0, y: -20 }}
+   329→   329→      className="w-full max-w-md"
+   330→   330→    >
+   331→   331→      <div className="text-center mb-8">
+   332→   332→        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_195/0.12)] flex items-center justify-center mx-auto mb-4 cyan-glow">
+   333→   333→          <Shield className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+   334→   334→        </div>
+   335→   335→        <h1 className="text-2xl font-bold text-white mb-2">Create Account</h1>
+   336→   336→        <p className="text-sm text-[oklch(0.50_0.01_250)]">Join Excel Copilot with a secure account</p>
+   337→   337→      </div>
+   338→   338→
+   339→   339→      <form onSubmit={handleSubmit} className="space-y-4">
+   340→   340→        {/* Name */}
+   341→   341→        <div className="space-y-2">
+   342→   342→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Full Name (optional)</label>
+   343→   343→          <div className="relative">
+   344→   344→            <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   345→   345→            <input
+   346→   346→              type="text"
+   347→   347→              value={name}
+   348→   348→              onChange={(e) => setName(e.target.value)}
+   349→   349→              placeholder="John Doe"
+   350→   350→              autoComplete="name"
+   351→   351→              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   352→   352→            />
+   353→   353→          </div>
+   354→   354→        </div>
+   355→   355→
+   356→   356→        {/* Email */}
+   357→   357→        <div className="space-y-2">
+   358→   358→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Email Address *</label>
+   359→   359→          <div className="relative">
+   360→   360→            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   361→   361→            <input
+   362→   362→              type="email"
+   363→   363→              value={email}
+   364→   364→              onChange={(e) => setEmail(e.target.value)}
+   365→   365→              placeholder="you@example.com"
+   366→   366→              required
+   367→   367→              autoComplete="email"
+   368→   368→              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   369→   369→            />
+   370→   370→          </div>
+   371→   371→        </div>
+   372→   372→
+   373→   373→        {/* Password */}
+   374→   374→        <div className="space-y-2">
+   375→   375→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Password *</label>
+   376→   376→          <div className="relative">
+   377→   377→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   378→   378→            <input
+   379→   379→              type={showPassword ? 'text' : 'password'}
+   380→   380→              value={password}
+   381→   381→              onChange={(e) => setPassword(e.target.value)}
+   382→   382→              placeholder="Min 8 chars, mixed case, number, symbol"
+   383→   383→              required
+   384→   384→              autoComplete="new-password"
+   385→   385→              className="w-full h-11 pl-10 pr-12 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   386→   386→            />
+   387→   387→            <button
+   388→   388→              type="button"
+   389→   389→              onClick={() => setShowPassword(!showPassword)}
+   390→   390→              className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.40_0.01_250)] hover:text-[oklch(0.60_0.01_250)] transition-colors"
+   391→   391→            >
+   392→   392→              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+   393→   393→            </button>
+   394→   394→          </div>
+   395→   395→          <PasswordStrengthMeter validation={passwordValidation} />
+   396→   396→        </div>
+   397→   397→
+   398→   398→        {/* Confirm Password */}
+   399→   399→        <div className="space-y-2">
+   400→   400→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Confirm Password *</label>
+   401→   401→          <div className="relative">
+   402→   402→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   403→   403→            <input
+   404→   404→              type={showPassword ? 'text' : 'password'}
+   405→   405→              value={confirmPassword}
+   406→   406→              onChange={(e) => setConfirmPassword(e.target.value)}
+   407→   407→              placeholder="Re-enter your password"
+   408→   408→              required
+   409→   409→              autoComplete="new-password"
+   410→   410→              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   411→   411→            />
+   412→   412→          </div>
+   413→   413→        </div>
+   414→   414→
+   415→   415→        {/* Registration Errors */}
+   416→   416→        <AnimatePresence>
+   417→   417→          {registerErrors.length > 0 && (
+   418→   418→            <motion.div
+   419→   419→              initial={{ opacity: 0, height: 0 }}
+   420→   420→              animate={{ opacity: 1, height: 'auto' }}
+   421→   421→              exit={{ opacity: 0, height: 0 }}
+   422→   422→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+   423→   423→            >
+   424→   424→              <div className="flex items-start gap-2">
+   425→   425→                <AlertTriangle className="w-4 h-4 text-[oklch(0.65_0.22_25)] mt-0.5 shrink-0" />
+   426→   426→                <ul className="space-y-1">
+   427→   427→                  {registerErrors.map((err, i) => (
+   428→   428→                    <li key={i} className="text-xs text-[oklch(0.85_0.10_25)]">{err}</li>
+   429→   429→                  ))}
+   430→   430→                </ul>
+   431→   431→              </div>
+   432→   432→            </motion.div>
+   433→   433→          )}
+   434→   434→        </AnimatePresence>
+   435→   435→
+   436→   436→        {/* Password Requirements Info */}
+   437→   437→        <div className="rounded-xl bg-[oklch(0.14_0.02_250/0.5)] border border-[oklch(0.25_0.03_250/0.5)] p-3">
+   438→   438→          <p className="text-[11px] font-medium text-[oklch(0.55_0.01_250)] mb-2 flex items-center gap-1.5">
+   439→   439→            <Shield className="w-3 h-3 text-[oklch(0.75_0.18_195)]" />
+   440→   440→            Password Requirements
+   441→   441→          </p>
+   442→   442→          <ul className="space-y-1 text-[11px] text-[oklch(0.45_0.01_250)]">
+   443→   443→            <li className="flex items-center gap-1.5">
+   444→   444→              <span className={`w-1.5 h-1.5 rounded-full ${password.length >= 8 ? 'bg-[oklch(0.65_0.22_145)]' : 'bg-[oklch(0.30_0.02_250)]'}`} />
+   445→   445→              Minimum 8 characters
+   446→   446→            </li>
+   447→   447→            <li className="flex items-center gap-1.5">
+   448→   448→              <span className={`w-1.5 h-1.5 rounded-full ${/[A-Z]/.test(password) ? 'bg-[oklch(0.65_0.22_145)]' : 'bg-[oklch(0.30_0.02_250)]'}`} />
+   449→   449→              Uppercase and lowercase letters
+   450→   450→            </li>
+   451→   451→            <li className="flex items-center gap-1.5">
+   452→   452→              <span className={`w-1.5 h-1.5 rounded-full ${/[0-9]/.test(password) ? 'bg-[oklch(0.65_0.22_145)]' : 'bg-[oklch(0.30_0.02_250)]'}`} />
+   453→   453→              At least one number
+   454→   454→            </li>
+   455→   455→            <li className="flex items-center gap-1.5">
+   456→   456→              <span className={`w-1.5 h-1.5 rounded-full ${hasSpecialChar ? 'bg-[oklch(0.65_0.22_145)]' : 'bg-[oklch(0.30_0.02_250)]'}`} />
+   457→   457→              At least one special character
+   458→   458→            </li>
+   459→   459→          </ul>
+   460→   460→        </div>
+   461→   461→
+   462→   462→        {/* Submit */}
+   463→   463→        <button
+   464→   464→          type="submit"
+   465→   465→          disabled={isSubmitting || !email.trim() || !password.trim() || !confirmPassword.trim()}
+   466→   466→          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+   467→   467→        >
+   468→   468→          {isSubmitting ? (
+   469→   469→            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+   470→   470→          ) : (
+   471→   471→            <>
+   472→   472→              Create Secure Account
+   473→   473→              <ChevronRight className="w-4 h-4" />
+   474→   474→            </>
+   475→   475→          )}
+   476→   476→        </button>
+   477→   477→      </form>
+   478→   478→
+   479→   479→      {/* Security badges */}
+   480→   480→      <div className="mt-6 flex items-center justify-center gap-4 text-[10px] text-[oklch(0.40_0.01_250)]">
+   481→   481→        <div className="flex items-center gap-1"><Shield className="w-3 h-3" /> Bcrypt Hashed</div>
+   482→   482→        <div className="flex items-center gap-1"><Mail className="w-3 h-3" /> OTP Verified</div>
+   483→   483→        <div className="flex items-center gap-1"><Lock className="w-3 h-3" /> CSRF Protected</div>
+   484→   484→      </div>
+   485→   485→
+   486→   486→      {/* Switch to Login */}
+   487→   487→      <p className="mt-6 text-center text-sm text-[oklch(0.50_0.01_250)]">
+   488→   488→        Already have an account?{' '}
+   489→   489→        <button
+   490→   490→          onClick={() => setAuthView('login')}
+   491→   491→          className="text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] font-medium transition-colors"
+   492→   492→        >
+   493→   493→          Sign In
+   494→   494→        </button>
+   495→   495→      </p>
+   496→   496→    </motion.div>
+   497→   497→  );
+   498→   498→}
+   499→   499→
+   500→   500→// ===================== FORGOT PASSWORD FORM =====================
+   501→   501→function ForgotPasswordForm() {
+   502→   502→  const [email, setEmail] = useState('');
+   503→   503→  const [isSubmitting, setIsSubmitting] = useState(false);
+   504→   504→  const { forgotPassword, loginError, setAuthView, clearErrors } = useAuthStore();
+   505→   505→
+   506→   506→  const handleSubmit = async (e: React.FormEvent) => {
+   507→   507→    e.preventDefault();
+   508→   508→    if (isSubmitting || !email.trim()) return;
+   509→   509→    setIsSubmitting(true);
+   510→   510→    await forgotPassword(email);
+   511→   511→    setIsSubmitting(false);
+   512→   512→  };
+   513→   513→
+   514→   514→  return (
+   515→   515→    <motion.div
+   516→   516→      initial={{ opacity: 0, y: 20 }}
+   517→   517→      animate={{ opacity: 1, y: 0 }}
+   518→   518→      exit={{ opacity: 0, y: -20 }}
+   519→   519→      className="w-full max-w-md"
+   520→   520→    >
+   521→   521→      <BackButton onClick={() => { clearErrors(); setAuthView('login'); }} label="Back to Sign In" />
+   522→   522→
+   523→   523→      <div className="text-center mb-8">
+   524→   524→        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_85/0.12)] flex items-center justify-center mx-auto mb-4">
+   525→   525→          <KeyRound className="w-8 h-8 text-[oklch(0.75_0.18_85)]" />
+   526→   526→        </div>
+   527→   527→        <h1 className="text-2xl font-bold text-white mb-2">Forgot Password</h1>
+   528→   528→        <p className="text-sm text-[oklch(0.50_0.01_250)]">Enter your email and we&apos;ll send a verification code to reset your password.</p>
+   529→   529→      </div>
+   530→   530→
+   531→   531→      <form onSubmit={handleSubmit} className="space-y-4">
+   532→   532→        <div className="space-y-2">
+   533→   533→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Email Address</label>
+   534→   534→          <div className="relative">
+   535→   535→            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   536→   536→            <input
+   537→   537→              type="email"
+   538→   538→              value={email}
+   539→   539→              onChange={(e) => { setEmail(e.target.value); clearErrors(); }}
+   540→   540→              placeholder="you@example.com"
+   541→   541→              required
+   542→   542→              autoComplete="email"
+   543→   543→              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   544→   544→            />
+   545→   545→          </div>
+   546→   546→        </div>
+   547→   547→
+   548→   548→        <AnimatePresence>
+   549→   549→          {loginError && (
+   550→   550→            <motion.div
+   551→   551→              initial={{ opacity: 0, height: 0 }}
+   552→   552→              animate={{ opacity: 1, height: 'auto' }}
+   553→   553→              exit={{ opacity: 0, height: 0 }}
+   554→   554→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+   555→   555→            >
+   556→   556→              <div className="flex items-start gap-2">
+   557→   557→                <AlertTriangle className="w-4 h-4 text-[oklch(0.65_0.22_25)] mt-0.5 shrink-0" />
+   558→   558→                <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>
+   559→   559→              </div>
+   560→   560→            </motion.div>
+   561→   561→          )}
+   562→   562→        </AnimatePresence>
+   563→   563→
+   564→   564→        <button
+   565→   565→          type="submit"
+   566→   566→          disabled={isSubmitting || !email.trim()}
+   567→   567→          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+   568→   568→        >
+   569→   569→          {isSubmitting ? (
+   570→   570→            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+   571→   571→          ) : (
+   572→   572→            <>
+   573→   573→              Send Verification Code
+   574→   574→              <ArrowRight className="w-4 h-4" />
+   575→   575→            </>
+   576→   576→          )}
+   577→   577→        </button>
+   578→   578→      </form>
+   579→   579→
+   580→   580→      <p className="mt-6 text-center text-xs text-[oklch(0.40_0.01_250)]">
+   581→   581→        Remember your password?{' '}
+   582→   582→        <button
+   583→   583→          onClick={() => { clearErrors(); setAuthView('login'); }}
+   584→   584→          className="text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] font-medium transition-colors"
+   585→   585→        >
+   586→   586→          Sign In
+   587→   587→        </button>
+   588→   588→      </p>
+   589→   589→    </motion.div>
+   590→   590→  );
+   591→   591→}
+   592→   592→
+   593→   593→// ===================== RESET PASSWORD FORM =====================
+   594→   594→function ResetPasswordForm() {
+   595→   595→  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+   596→   596→  const [newPassword, setNewPassword] = useState('');
+   597→   597→  const [confirmPassword, setConfirmPassword] = useState('');
+   598→   598→  const [showPassword, setShowPassword] = useState(false);
+   599→   599→  const [isSubmitting, setIsSubmitting] = useState(false);
+   600→   600→  const { resetPassword, loginError, resetPasswordErrors, pendingEmail, pendingOtp, setAuthView, clearErrors } = useAuthStore();
+   601→   601→
+   602→   602→  const inputRefs = Array(6).fill(null).map(() => ({ current: null as HTMLInputElement | null }));
+   603→   603→
+   604→   604→  useEffect(() => {
+   605→   605→    if (pendingOtp && pendingOtp.length === 6) {
+   606→   606→      setOtp(pendingOtp.split(''));
+   607→   607→    }
+   608→   608→  }, [pendingOtp]);
+   609→   609→
+   610→   610→  const passwordValidation = useMemo(() => {
+   611→   611→    if (newPassword.length > 0) {
+   612→   612→      return clientValidatePassword(newPassword, undefined, pendingEmail || undefined);
+   613→   613→    }
+   614→   614→    return null;
+   615→   615→  }, [newPassword, pendingEmail]);
+   616→   616→
+   617→   617→  const handleOtpChange = (index: number, value: string) => {
+   618→   618→    if (!/^\d*$/.test(value)) return;
+   619→   619→    const newOtp = [...otp];
+   620→   620→    newOtp[index] = value.slice(-1);
+   621→   621→    setOtp(newOtp);
+   622→   622→    if (value && index < 5) inputRefs[index + 1].current?.focus();
+   623→   623→  };
+   624→   624→
+   625→   625→  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent) => {
+   626→   626→    if (e.key === 'Backspace' && !otp[index] && index > 0) inputRefs[index - 1].current?.focus();
+   627→   627→  };
+   628→   628→
+   629→   629→  const handleSubmit = async (e: React.FormEvent) => {
+   630→   630→    e.preventDefault();
+   631→   631→    if (isSubmitting) return;
+   632→   632→
+   633→   633→    const code = otp.join('');
+   634→   634→    if (code.length !== 6) return;
+   635→   635→
+   636→   636→    if (newPassword !== confirmPassword) {
+   637→   637→      useAuthStore.setState({ resetPasswordErrors: ['Passwords do not match'] });
+   638→   638→      return;
+   639→   639→    }
+   640→   640→
+   641→   641→    if (passwordValidation && !passwordValidation.valid) {
+   642→   642→      useAuthStore.setState({ resetPasswordErrors: passwordValidation.errors });
+   643→   643→      return;
+   644→   644→    }
+   645→   645→
+   646→   646→    setIsSubmitting(true);
+   647→   647→    await resetPassword(pendingEmail || '', code, newPassword);
+   648→   648→    setIsSubmitting(false);
+   649→   649→  };
+   650→   650→
+   651→   651→  const SPECIAL_CHAR_REGEX = /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~`]/;
+   652→   652→  const hasSpecialChar = SPECIAL_CHAR_REGEX.test(newPassword);
+   653→   653→
+   654→   654→  return (
+   655→   655→    <motion.div
+   656→   656→      initial={{ opacity: 0, y: 20 }}
+   657→   657→      animate={{ opacity: 1, y: 0 }}
+   658→   658→      exit={{ opacity: 0, y: -20 }}
+   659→   659→      className="w-full max-w-md"
+   660→   660→    >
+   661→   661→      <BackButton onClick={() => { clearErrors(); setAuthView('forgot-password'); }} label="Back" />
+   662→   662→
+   663→   663→      <div className="text-center mb-8">
+   664→   664→        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_85/0.12)] flex items-center justify-center mx-auto mb-4">
+   665→   665→          <Shield className="w-8 h-8 text-[oklch(0.75_0.18_85)]" />
+   666→   666→        </div>
+   667→   667→        <h1 className="text-2xl font-bold text-white mb-2">Reset Password</h1>
+   668→   668→        <p className="text-sm text-[oklch(0.50_0.01_250)]">
+   669→   669→          Enter the 6-digit code sent to <span className="text-[oklch(0.75_0.18_195)]">{pendingEmail}</span>
+   670→   670→        </p>
+   671→   671→        {pendingOtp && (
+   672→   672→          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[oklch(0.75_0.18_195/0.08)] border border-[oklch(0.75_0.18_195/0.15)]">
+   673→   673→            <span className="text-[11px] text-[oklch(0.60_0.01_250)]">Demo OTP:</span>
+   674→   674→            <span className="text-sm font-mono font-bold text-[oklch(0.75_0.18_195)] tracking-widest">{pendingOtp}</span>
+   675→   675→          </div>
+   676→   676→        )}
+   677→   677→      </div>
+   678→   678→
+   679→   679→      <form onSubmit={handleSubmit} className="space-y-4">
+   680→   680→        {/* OTP Input */}
+   681→   681→        <div className="flex justify-center gap-2">
+   682→   682→          {otp.map((digit, i) => (
+   683→   683→            <input
+   684→   684→              key={i}
+   685→   685→              ref={inputRefs[i]}
+   686→   686→              type="text"
+   687→   687→              inputMode="numeric"
+   688→   688→              maxLength={1}
+   689→   689→              value={digit}
+   690→   690→              onChange={(e) => handleOtpChange(i, e.target.value)}
+   691→   691→              onKeyDown={(e) => handleOtpKeyDown(i, e)}
+   692→   692→              className="w-12 h-14 text-center text-xl font-bold rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-white outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   693→   693→            />
+   694→   694→          ))}
+   695→   695→        </div>
+   696→   696→
+   697→   697→        {/* New Password */}
+   698→   698→        <div className="space-y-2">
+   699→   699→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">New Password</label>
+   700→   700→          <div className="relative">
+   701→   701→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   702→   702→            <input
+   703→   703→              type={showPassword ? 'text' : 'password'}
+   704→   704→              value={newPassword}
+   705→   705→              onChange={(e) => { setNewPassword(e.target.value); clearErrors(); }}
+   706→   706→              placeholder="Min 8 chars, mixed case, number, symbol"
+   707→   707→              required
+   708→   708→              autoComplete="new-password"
+   709→   709→              className="w-full h-11 pl-10 pr-12 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   710→   710→            />
+   711→   711→            <button
+   712→   712→              type="button"
+   713→   713→              onClick={() => setShowPassword(!showPassword)}
+   714→   714→              className="absolute right-3 top-1/2 -translate-y-1/2 text-[oklch(0.40_0.01_250)] hover:text-[oklch(0.60_0.01_250)] transition-colors"
+   715→   715→            >
+   716→   716→              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+   717→   717→            </button>
+   718→   718→          </div>
+   719→   719→          <PasswordStrengthMeter validation={passwordValidation} />
+   720→   720→        </div>
+   721→   721→
+   722→   722→        {/* Confirm Password */}
+   723→   723→        <div className="space-y-2">
+   724→   724→          <label className="text-xs font-medium text-[oklch(0.60_0.01_250)]">Confirm New Password</label>
+   725→   725→          <div className="relative">
+   726→   726→            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[oklch(0.40_0.01_250)]" />
+   727→   727→            <input
+   728→   728→              type={showPassword ? 'text' : 'password'}
+   729→   729→              value={confirmPassword}
+   730→   730→              onChange={(e) => { setConfirmPassword(e.target.value); clearErrors(); }}
+   731→   731→              placeholder="Re-enter your new password"
+   732→   732→              required
+   733→   733→              autoComplete="new-password"
+   734→   734→              className="w-full h-11 pl-10 pr-4 rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-sm text-white placeholder-[oklch(0.40_0.01_250)] outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   735→   735→            />
+   736→   736→          </div>
+   737→   737→        </div>
+   738→   738→
+   739→   739→        {/* Error Messages */}
+   740→   740→        <AnimatePresence>
+   741→   741→          {(loginError || resetPasswordErrors.length > 0) && (
+   742→   742→            <motion.div
+   743→   743→              initial={{ opacity: 0, height: 0 }}
+   744→   744→              animate={{ opacity: 1, height: 'auto' }}
+   745→   745→              exit={{ opacity: 0, height: 0 }}
+   746→   746→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+   747→   747→            >
+   748→   748→              <div className="flex items-start gap-2">
+   749→   749→                <AlertTriangle className="w-4 h-4 text-[oklch(0.65_0.22_25)] mt-0.5 shrink-0" />
+   750→   750→                <div>
+   751→   751→                  {loginError && <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>}
+   752→   752→                  {resetPasswordErrors.length > 0 && (
+   753→   753→                    <ul className="space-y-1">
+   754→   754→                      {resetPasswordErrors.map((err, i) => (
+   755→   755→                        <li key={i} className="text-xs text-[oklch(0.85_0.10_25)]">{err}</li>
+   756→   756→                      ))}
+   757→   757→                    </ul>
+   758→   758→                  )}
+   759→   759→                </div>
+   760→   760→              </div>
+   761→   761→            </motion.div>
+   762→   762→          )}
+   763→   763→        </AnimatePresence>
+   764→   764→
+   765→   765→        <button
+   766→   766→          type="submit"
+   767→   767→          disabled={isSubmitting || otp.join('').length !== 6 || !newPassword.trim() || !confirmPassword.trim()}
+   768→   768→          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+   769→   769→        >
+   770→   770→          {isSubmitting ? (
+   771→   771→            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+   772→   772→          ) : (
+   773→   773→            <>
+   774→   774→              Reset Password
+   775→   775→              <CheckCircle2 className="w-4 h-4" />
+   776→   776→            </>
+   777→   777→          )}
+   778→   778→        </button>
+   779→   779→
+   780→   780→        <p className="text-center text-xs text-[oklch(0.40_0.01_250)]">
+   781→   781→          Code expires in 10 minutes.{' '}
+   782→   782→          <button
+   783→   783→            onClick={() => { clearErrors(); setAuthView('forgot-password'); }}
+   784→   784→            className="text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] font-medium transition-colors"
+   785→   785→          >
+   786→   786→            Resend code
+   787→   787→          </button>
+   788→   788→        </p>
+   789→   789→      </form>
+   790→   790→    </motion.div>
+   791→   791→  );
+   792→   792→}
+   793→   793→
+   794→   794→// ===================== EMAIL VERIFICATION =====================
+   795→   795→function EmailVerification() {
+   796→   796→  const [otp, setOtp] = useState(['', '', '', '', '', '']);
+   797→   797→  const [isVerifying, setIsVerifying] = useState(false);
+   798→   798→  const { verifyEmail, loginError, pendingEmail, pendingOtp } = useAuthStore();
+   799→   799→  const inputRefs = Array(6).fill(null).map(() => ({ current: null as HTMLInputElement | null }));
+   800→   800→
+   801→   801→  // Auto-fill OTP in demo mode
+   802→   802→  useEffect(() => {
+   803→   803→    if (pendingOtp && pendingOtp.length === 6) {
+   804→   804→      const digits = pendingOtp.split('');
+   805→   805→      setOtp(digits);
+   806→   806→    }
+   807→   807→  }, [pendingOtp]);
+   808→   808→
+   809→   809→  const handleChange = (index: number, value: string) => {
+   810→   810→    if (!/^\d*$/.test(value)) return;
+   811→   811→    const newOtp = [...otp];
+   812→   812→    newOtp[index] = value.slice(-1);
+   813→   813→    setOtp(newOtp);
+   814→   814→    if (value && index < 5) {
+   815→   815→      inputRefs[index + 1].current?.focus();
+   816→   816→    }
+   817→   817→  };
+   818→   818→
+   819→   819→  const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
+   820→   820→    if (e.key === 'Backspace' && !otp[index] && index > 0) {
+   821→   821→      inputRefs[index - 1].current?.focus();
+   822→   822→    }
+   823→   823→  };
+   824→   824→
+   825→   825→  const handleSubmit = async (e: React.FormEvent) => {
+   826→   826→    e.preventDefault();
+   827→   827→    const code = otp.join('');
+   828→   828→    if (code.length !== 6) return;
+   829→   829→    setIsVerifying(true);
+   830→   830→    await verifyEmail(code);
+   831→   831→    setIsVerifying(false);
+   832→   832→  };
+   833→   833→
+   834→   834→  return (
+   835→   835→    <motion.div
+   836→   836→      initial={{ opacity: 0, y: 20 }}
+   837→   837→      animate={{ opacity: 1, y: 0 }}
+   838→   838→      exit={{ opacity: 0, y: -20 }}
+   839→   839→      className="w-full max-w-md"
+   840→   840→    >
+   841→   841→      <BackButton onClick={() => { useAuthStore.getState().clearErrors(); useAuthStore.getState().setAuthView('login'); }} label="Back to Sign In" />
+   842→   842→
+   843→   843→      <div className="text-center mb-8">
+   844→   844→        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_195/0.12)] flex items-center justify-center mx-auto mb-4 cyan-glow">
+   845→   845→          <Mail className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+   846→   846→        </div>
+   847→   847→        <h1 className="text-2xl font-bold text-white mb-2">Verify Your Email</h1>
+   848→   848→        <p className="text-sm text-[oklch(0.50_0.01_250)]">
+   849→   849→          We sent a 6-digit code to <span className="text-[oklch(0.75_0.18_195)]">{pendingEmail}</span>
+   850→   850→        </p>
+   851→   851→        {pendingOtp && (
+   852→   852→          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[oklch(0.75_0.18_195/0.08)] border border-[oklch(0.75_0.18_195/0.15)]">
+   853→   853→            <span className="text-[11px] text-[oklch(0.60_0.01_250)]">Demo OTP:</span>
+   854→   854→            <span className="text-sm font-mono font-bold text-[oklch(0.75_0.18_195)] tracking-widest">{pendingOtp}</span>
+   855→   855→          </div>
+   856→   856→        )}
+   857→   857→      </div>
+   858→   858→
+   859→   859→      <form onSubmit={handleSubmit} className="space-y-4">
+   860→   860→        {/* OTP Input */}
+   861→   861→        <div className="flex justify-center gap-2">
+   862→   862→          {otp.map((digit, i) => (
+   863→   863→            <input
+   864→   864→              key={i}
+   865→   865→              ref={inputRefs[i]}
+   866→   866→              type="text"
+   867→   867→              inputMode="numeric"
+   868→   868→              maxLength={1}
+   869→   869→              value={digit}
+   870→   870→              onChange={(e) => handleChange(i, e.target.value)}
+   871→   871→              onKeyDown={(e) => handleKeyDown(i, e)}
+   872→   872→              className="w-12 h-14 text-center text-xl font-bold rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-white outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   873→   873→            />
+   874→   874→          ))}
+   875→   875→        </div>
+   876→   876→
+   877→   877→        {/* Error */}
+   878→   878→        <AnimatePresence>
+   879→   879→          {loginError && (
+   880→   880→            <motion.div
+   881→   881→              initial={{ opacity: 0, height: 0 }}
+   882→   882→              animate={{ opacity: 1, height: 'auto' }}
+   883→   883→              exit={{ opacity: 0, height: 0 }}
+   884→   884→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+   885→   885→            >
+   886→   886→              <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>
+   887→   887→            </motion.div>
+   888→   888→          )}
+   889→   889→        </AnimatePresence>
+   890→   890→
+   891→   891→        <button
+   892→   892→          type="submit"
+   893→   893→          disabled={isVerifying || otp.join('').length !== 6}
+   894→   894→          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+   895→   895→        >
+   896→   896→          {isVerifying ? (
+   897→   897→            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+   898→   898→          ) : (
+   899→   899→            <>
+   900→   900→              Verify Email
+   901→   901→              <ArrowRight className="w-4 h-4" />
+   902→   902→            </>
+   903→   903→          )}
+   904→   904→        </button>
+   905→   905→
+   906→   906→        <p className="text-center text-xs text-[oklch(0.40_0.01_250)]">
+   907→   907→          Code expires in 10 minutes. Check your spam folder if you don&apos;t see it.
+   908→   908→        </p>
+   909→   909→      </form>
+   910→   910→    </motion.div>
+   911→   911→  );
+   912→   912→}
+   913→   913→
+   914→   914→// ===================== MFA VERIFICATION =====================
+   915→   915→function MFAVerification() {
+   916→   916→  const [code, setCode] = useState(['', '', '', '', '', '']);
+   917→   917→  const [isVerifying, setIsVerifying] = useState(false);
+   918→   918→  const { verifyMFA, loginError, pendingEmail, pendingMfaCode } = useAuthStore();
+   919→   919→  const inputRefs = Array(6).fill(null).map(() => ({ current: null as HTMLInputElement | null }));
+   920→   920→
+   921→   921→  // Auto-fill MFA code in demo mode
+   922→   922→  useEffect(() => {
+   923→   923→    if (pendingMfaCode && pendingMfaCode.length === 6) {
+   924→   924→      const digits = pendingMfaCode.split('');
+   925→   925→      setCode(digits);
+   926→   926→    }
+   927→   927→  }, [pendingMfaCode]);
+   928→   928→
+   929→   929→  const handleChange = (index: number, value: string) => {
+   930→   930→    if (!/^\d*$/.test(value)) return;
+   931→   931→    const newCode = [...code];
+   932→   932→    newCode[index] = value.slice(-1);
+   933→   933→    setCode(newCode);
+   934→   934→    if (value && index < 5) inputRefs[index + 1].current?.focus();
+   935→   935→  };
+   936→   936→
+   937→   937→  const handleKeyDown = (index: number, e: React.KeyboardEvent) => {
+   938→   938→    if (e.key === 'Backspace' && !code[index] && index > 0) inputRefs[index - 1].current?.focus();
+   939→   939→  };
+   940→   940→
+   941→   941→  const handleSubmit = async (e: React.FormEvent) => {
+   942→   942→    e.preventDefault();
+   943→   943→    const mfaCode = code.join('');
+   944→   944→    if (mfaCode.length !== 6) return;
+   945→   945→    setIsVerifying(true);
+   946→   946→    await verifyMFA(mfaCode);
+   947→   947→    setIsVerifying(false);
+   948→   948→  };
+   949→   949→
+   950→   950→  return (
+   951→   951→    <motion.div
+   952→   952→      initial={{ opacity: 0, y: 20 }}
+   953→   953→      animate={{ opacity: 1, y: 0 }}
+   954→   954→      exit={{ opacity: 0, y: -20 }}
+   955→   955→      className="w-full max-w-md"
+   956→   956→    >
+   957→   957→      <BackButton onClick={() => { useAuthStore.getState().clearErrors(); useAuthStore.getState().setAuthView('login'); }} label="Back to Sign In" />
+   958→   958→
+   959→   959→      <div className="text-center mb-8">
+   960→   960→        <div className="w-16 h-16 rounded-2xl bg-[oklch(0.75_0.18_195/0.12)] flex items-center justify-center mx-auto mb-4 cyan-glow">
+   961→   961→          <Shield className="w-8 h-8 text-[oklch(0.75_0.18_195)]" />
+   962→   962→        </div>
+   963→   963→        <h1 className="text-2xl font-bold text-white mb-2">Two-Factor Authentication</h1>
+   964→   964→        <p className="text-sm text-[oklch(0.50_0.01_250)]">
+   965→   965→          Enter the 6-digit code sent to <span className="text-[oklch(0.75_0.18_195)]">{pendingEmail}</span>
+   966→   966→        </p>
+   967→   967→        {pendingMfaCode && (
+   968→   968→          <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[oklch(0.75_0.18_195/0.08)] border border-[oklch(0.75_0.18_195/0.15)]">
+   969→   969→            <span className="text-[11px] text-[oklch(0.60_0.01_250)]">Demo MFA Code:</span>
+   970→   970→            <span className="text-sm font-mono font-bold text-[oklch(0.75_0.18_195)] tracking-widest">{pendingMfaCode}</span>
+   971→   971→          </div>
+   972→   972→        )}
+   973→   973→      </div>
+   974→   974→
+   975→   975→      <form onSubmit={handleSubmit} className="space-y-4">
+   976→   976→        <div className="flex justify-center gap-2">
+   977→   977→          {code.map((digit, i) => (
+   978→   978→            <input
+   979→   979→              key={i}
+   980→   980→              ref={inputRefs[i]}
+   981→   981→              type="text"
+   982→   982→              inputMode="numeric"
+   983→   983→              maxLength={1}
+   984→   984→              value={digit}
+   985→   985→              onChange={(e) => handleChange(i, e.target.value)}
+   986→   986→              onKeyDown={(e) => handleKeyDown(i, e)}
+   987→   987→              className="w-12 h-14 text-center text-xl font-bold rounded-xl bg-[oklch(0.14_0.02_250)] border border-[oklch(0.25_0.03_250)] text-white outline-none transition-all focus:border-[oklch(0.75_0.18_195/0.5)] focus:ring-1 focus:ring-[oklch(0.75_0.18_195/0.2)]"
+   988→   988→            />
+   989→   989→          ))}
+   990→   990→        </div>
+   991→   991→
+   992→   992→        <AnimatePresence>
+   993→   993→          {loginError && (
+   994→   994→            <motion.div
+   995→   995→              initial={{ opacity: 0, height: 0 }}
+   996→   996→              animate={{ opacity: 1, height: 'auto' }}
+   997→   997→              exit={{ opacity: 0, height: 0 }}
+   998→   998→              className="rounded-xl bg-[oklch(0.65_0.22_25/0.1)] border border-[oklch(0.65_0.22_25/0.2)] p-3"
+   999→   999→            >
+  1000→  1000→              <p className="text-sm text-[oklch(0.85_0.10_25)]">{loginError}</p>
+  1001→  1001→            </motion.div>
+  1002→  1002→          )}
+  1003→  1003→        </AnimatePresence>
+  1004→  1004→
+  1005→  1005→        <button
+  1006→  1006→          type="submit"
+  1007→  1007→          disabled={isVerifying || code.join('').length !== 6}
+  1008→  1008→          className="w-full h-11 rounded-xl bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] font-medium text-sm flex items-center justify-center gap-2 hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+  1009→  1009→        >
+  1010→  1010→          {isVerifying ? (
+  1011→  1011→            <div className="w-4 h-4 border-2 border-[oklch(0.08_0.01_250)/0.3] border-t-[oklch(0.08_0.01_250)] rounded-full animate-spin" />
+  1012→  1012→          ) : (
+  1013→  1013→            <>
+  1014→  1014→              Verify Code
+  1015→  1015→              <ArrowRight className="w-4 h-4" />
+  1016→  1016→            </>
+  1017→  1017→          )}
+  1018→  1018→        </button>
+  1019→  1019→      </form>
+  1020→  1020→    </motion.div>
+  1021→  1021→  );
+  1022→  1022→}
+  1023→  1023→
+  1024→  1024→// ===================== INACTIVITY WARNING =====================
+  1025→  1025→function InactivityModal() {
+  1026→  1026→  const { showInactivityModal, dismissInactivityWarning, logout } = useAuthStore();
+  1027→  1027→
+  1028→  1028→  if (!showInactivityModal) return null;
+  1029→  1029→
+  1030→  1030→  return (
+  1031→  1031→    <motion.div
+  1032→  1032→      initial={{ opacity: 0 }}
+  1033→  1033→      animate={{ opacity: 1 }}
+  1034→  1034→      exit={{ opacity: 0 }}
+  1035→  1035→      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+  1036→  1036→    >
+  1037→  1037→      <div className="w-full max-w-sm mx-4 rounded-2xl glass-panel p-6 text-center">
+  1038→  1038→        <div className="w-12 h-12 rounded-xl bg-[oklch(0.75_0.18_85/0.15)] flex items-center justify-center mx-auto mb-4">
+  1039→  1039→          <Clock className="w-6 h-6 text-[oklch(0.75_0.18_85)]" />
+  1040→  1040→        </div>
+  1041→  1041→        <h3 className="text-lg font-bold text-white mb-2">Session Expiring</h3>
+  1042→  1042→        <p className="text-sm text-[oklch(0.60_0.01_250)] mb-6">
+  1043→  1043→          You&apos;ve been inactive for 25 minutes. Your session will expire in 5 minutes for security.
+  1044→  1044→        </p>
+  1045→  1045→        <div className="flex gap-3">
+  1046→  1046→          <button
+  1047→  1047→            onClick={logout}
+  1048→  1048→            className="flex-1 h-10 rounded-xl text-sm font-medium border border-[oklch(0.25_0.03_250)] text-[oklch(0.60_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] transition-all"
+  1049→  1049→          >
+  1050→  1050→            Logout Now
+  1051→  1051→          </button>
+  1052→  1052→          <button
+  1053→  1053→            onClick={dismissInactivityWarning}
+  1054→  1054→            className="flex-1 h-10 rounded-xl text-sm font-medium bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] hover:bg-[oklch(0.80_0.18_195)] transition-all"
+  1055→  1055→          >
+  1056→  1056→            Stay Active
+  1057→  1057→          </button>
+  1058→  1058→        </div>
+  1059→  1059→      </div>
+  1060→  1060→    </motion.div>
+  1061→  1061→  );
+  1062→  1062→}
+  1063→  1063→
+  1064→  1064→// ===================== SUSPICIOUS ACTIVITY ALERT =====================
+  1065→  1065→function SuspiciousActivityBanner() {
+  1066→  1066→  const { suspiciousAlerts, revokeOtherSessions, logout } = useAuthStore();
+  1067→  1067→  const [dismissed, setDismissed] = useState(false);
+  1068→  1068→
+  1069→  1069→  if (suspiciousAlerts.length === 0 || dismissed) return null;
+  1070→  1070→
+  1071→  1071→  const alert = suspiciousAlerts[0];
+  1072→  1072→
+  1073→  1073→  return (
+  1074→  1074→    <motion.div
+  1075→  1075→      initial={{ opacity: 0, y: -20 }}
+  1076→  1076→      animate={{ opacity: 1, y: 0 }}
+  1077→  1077→      className="rounded-xl bg-[oklch(0.75_0.18_85/0.08)] border border-[oklch(0.75_0.18_85/0.2)] p-4 mb-4"
+  1078→  1078→    >
+  1079→  1079→      <div className="flex items-start gap-3">
+  1080→  1080→        <div className="w-8 h-8 rounded-lg bg-[oklch(0.75_0.18_85/0.15)] flex items-center justify-center shrink-0">
+  1081→  1081→          <AlertTriangle className="w-4 h-4 text-[oklch(0.75_0.18_85)]" />
+  1082→  1082→        </div>
+  1083→  1083→        <div className="flex-1 min-w-0">
+  1084→  1084→          <p className="text-sm font-medium text-[oklch(0.85_0.08_85)]">Suspicious Activity Detected</p>
+  1085→  1085→          <p className="text-xs text-[oklch(0.65_0.05_85)] mt-1">{alert.description}</p>
+  1086→  1086→          <div className="flex gap-2 mt-3">
+  1087→  1087→            <button
+  1088→  1088→              onClick={() => { revokeOtherSessions(); setDismissed(true); }}
+  1089→  1089→              className="text-xs font-medium px-3 py-1.5 rounded-lg bg-[oklch(0.65_0.22_145/0.15)] text-[oklch(0.65_0.22_145)] hover:bg-[oklch(0.65_0.22_145/0.25)] transition-all"
+  1090→  1090→            >
+  1091→  1091→              Revoke Other Sessions
+  1092→  1092→            </button>
+  1093→  1093→            <button
+  1094→  1094→              onClick={() => setDismissed(true)}
+  1095→  1095→              className="text-xs font-medium px-3 py-1.5 rounded-lg text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.70_0.01_250)] transition-all"
+  1096→  1096→            >
+  1097→  1097→              Dismiss
+  1098→  1098→            </button>
+  1099→  1099→          </div>
+  1100→  1100→        </div>
+  1101→  1101→        <button
+  1102→  1102→          onClick={() => setDismissed(true)}
+  1103→  1103→          className="text-[oklch(0.40_0.01_250)] hover:text-[oklch(0.60_0.01_250)] transition-colors"
+  1104→  1104→        >
+  1105→  1105→          <X className="w-4 h-4" />
+  1106→  1106→        </button>
+  1107→  1107→      </div>
+  1108→  1108→    </motion.div>
+  1109→  1109→  );
+  1110→  1110→}
+  1111→  1111→
+  1112→  1112→// ===================== SESSION INFO BAR (in header) =====================
+  1113→  1113→export function SessionBar() {
+  1114→  1114→  const { user, activeSessions, logout } = useAuthStore();
+  1115→  1115→  const [showMenu, setShowMenu] = useState(false);
+  1116→  1116→
+  1117→  1117→  if (!user) return null;
+  1118→  1118→
+  1119→  1119→  return (
+  1120→  1120→    <>
+  1121→  1121→      <SuspiciousActivityBanner />
+  1122→  1122→      <InactivityModal />
+  1123→  1123→      <div className="relative flex items-center gap-2">
+  1124→  1124→        <button
+  1125→  1125→          onClick={() => setShowMenu(!showMenu)}
+  1126→  1126→          className="h-8 px-3 rounded-lg flex items-center gap-2 text-xs text-[oklch(0.60_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] border border-[oklch(0.25_0.03_250)] transition-all"
+  1127→  1127→        >
+  1128→  1128→          <div className="w-5 h-5 rounded-full bg-[oklch(0.75_0.18_195/0.15)] flex items-center justify-center">
+  1129→  1129→            <span className="text-[10px] font-bold text-[oklch(0.75_0.18_195)]">
+  1130→  1130→              {(user.name || user.email)[0].toUpperCase()}
+  1131→  1131→            </span>
+  1132→  1132→          </div>
+  1133→  1133→          <span className="hidden sm:inline max-w-[120px] truncate">{user.name || user.email}</span>
+  1134→  1134→        </button>
+  1135→  1135→
+  1136→  1136→        <AnimatePresence>
+  1137→  1137→          {showMenu && (
+  1138→  1138→            <>
+  1139→  1139→              <motion.div
+  1140→  1140→                initial={{ opacity: 0 }}
+  1141→  1141→                animate={{ opacity: 1 }}
+  1142→  1142→                exit={{ opacity: 0 }}
+  1143→  1143→                transition={{ duration: 0.1 }}
+  1144→  1144→                className="fixed inset-0 z-40"
+  1145→  1145→                onClick={() => setShowMenu(false)}
+  1146→  1146→              />
+  1147→  1147→              <motion.div
+  1148→  1148→                initial={{ opacity: 0, y: -5, scale: 0.95 }}
+  1149→  1149→                animate={{ opacity: 1, y: 0, scale: 1 }}
+  1150→  1150→                exit={{ opacity: 0, y: -5, scale: 0.95 }}
+  1151→  1151→                className="absolute right-0 top-full mt-2 w-64 rounded-xl glass-panel p-2 z-50"
+  1152→  1152→              >
+  1153→  1153→                <div className="px-3 py-2 border-b border-[oklch(0.25_0.03_250)] mb-1">
+  1154→  1154→                  <p className="text-sm font-medium text-white truncate">{user.name || 'User'}</p>
+  1155→  1155→                  <p className="text-xs text-[oklch(0.50_0.01_250)] truncate">{user.email}</p>
+  1156→  1156→                </div>
+  1157→  1157→
+  1158→  1158→                <div className="flex items-center gap-2 px-3 py-2 text-xs text-[oklch(0.50_0.01_250)]">
+  1159→  1159→                  <Monitor className="w-3.5 h-3.5" />
+  1160→  1160→                  <span>{activeSessions} active session{activeSessions !== 1 ? 's' : ''}</span>
+  1161→  1161→                </div>
+  1162→  1162→
+  1163→  1163→                <div className="flex items-center gap-2 px-3 py-2 text-xs text-[oklch(0.50_0.01_250)]">
+  1164→  1164→                  <Shield className="w-3.5 h-3.5" />
+  1165→  1165→                  <span>Session auto-expires in 30 min</span>
+  1166→  1166→                </div>
+  1167→  1167→
+  1168→  1168→                <div className="border-t border-[oklch(0.25_0.03_250)] mt-1 pt-1">
+  1169→  1169→                  <button
+  1170→  1170→                    onClick={async () => {
+  1171→  1171→                      setShowMenu(false);
+  1172→  1172→                      await logout();
+  1173→  1173→                    }}
+  1174→  1174→                    className="w-full flex items-center gap-2 px-3 py-2 text-xs text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.65_0.22_25/0.1)] rounded-lg transition-all"
+  1175→  1175→                  >
+  1176→  1176→                    <LogOut className="w-3.5 h-3.5" />
+  1177→  1177→                    Sign Out
+  1178→  1178→                  </button>
+  1179→  1179→                </div>
+  1180→  1180→              </motion.div>
+  1181→  1181→            </>
+  1182→  1182→          )}
+  1183→  1183→        </AnimatePresence>
+  1184→  1184→      </div>
+  1185→  1185→    </>
+  1186→  1186→  );
+  1187→  1187→}
+  1188→  1188→
+  1189→  1189→// ===================== MAIN AUTH PORTAL =====================
+  1190→  1190→export function AuthPortal() {
+  1191→  1191→  const { authView } = useAuthStore();
+  1192→  1192→
+  1193→  1193→  return (
+  1194→  1194→    <div className="h-screen w-screen flex items-center justify-center arctic-gradient relative overflow-hidden">
+  1195→  1195→      {/* Ambient Background Effects */}
+  1196→  1196→      <div className="absolute inset-0 pointer-events-none">
+  1197→  1197→        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-[oklch(0.75_0.18_195/0.04)] blur-[120px]" />
+  1198→  1198→        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full bg-[oklch(0.55_0.12_200/0.04)] blur-[100px]" />
+  1199→  1199→        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-[oklch(0.45_0.10_210/0.03)] blur-[150px]" />
+  1200→  1200→      </div>
+  1201→  1201→
+  1202→  1202→      {/* Animated Grid Background */}
+  1203→  1203→      <div className="absolute inset-0 pointer-events-none opacity-[0.03]">
+  1204→  1204→        <div className="w-full h-full" style={{
+  1205→  1205→          backgroundImage: 'linear-gradient(oklch(0.75 0.18 195) 1px, transparent 1px), linear-gradient(90deg, oklch(0.75 0.18 195) 1px, transparent 1px)',
+  1206→  1206→          backgroundSize: '60px 60px'
+  1207→  1207→        }} />
+  1208→  1208→      </div>
+  1209→  1209→
+  1210→  1210→      {/* Auth Card */}
+  1211→  1211→      <div className="relative z-10 w-full max-w-lg mx-4">
+  1212→  1212→        <div className="rounded-2xl glass-panel p-8 md:p-10">
+  1213→  1213→          <AnimatePresence mode="wait">
+  1214→  1214→            {authView === 'login' && <LoginForm key="login" />}
+  1215→  1215→            {authView === 'register' && <RegisterForm key="register" />}
+  1216→  1216→            {authView === 'forgot-password' && <ForgotPasswordForm key="forgot-password" />}
+  1217→  1217→            {authView === 'reset-password' && <ResetPasswordForm key="reset-password" />}
+  1218→  1218→            {authView === 'verify-email' && <EmailVerification key="verify-email" />}
+  1219→  1219→            {authView === 'verify-mfa' && <MFAVerification key="verify-mfa" />}
+  1220→  1220→          </AnimatePresence>
+  1221→  1221→        </div>
+  1222→  1222→      </div>
+  1223→  1223→
+  1224→  1224→      {/* Bottom Security Info */}
+  1225→  1225→      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-6 text-[10px] text-[oklch(0.35_0.01_250)]">
+  1226→  1226→        <div className="flex items-center gap-1.5">
+  1227→  1227→          <Shield className="w-3 h-3" />
+  1228→  1228→          <span>End-to-end Encrypted</span>
+  1229→  1229→        </div>
+  1230→  1230→        <div className="flex items-center gap-1.5">
+  1231→  1231→          <Lock className="w-3 h-3" />
+  1232→  1232→          <span>HTTPS/TLS Secured</span>
+  1233→  1233→        </div>
+  1234→  1234→        <div className="flex items-center gap-1.5">
+  1235→  1235→          <RefreshCw className="w-3 h-3" />
+  1236→  1236→          <span>CSRF Protected</span>
+  1237→  1237→        </div>
+  1238→  1238→      </div>
+  1239→  1239→    </div>
+  1240→  1240→  );
+  1241→  1241→}

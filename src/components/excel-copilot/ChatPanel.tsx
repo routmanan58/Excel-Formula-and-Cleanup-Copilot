@@ -6,7 +6,7 @@ import {
   FunctionSquare, Paintbrush, BarChart3, Zap, Shield,
   RotateCcw, ArrowRight, ArrowLeft, Database, Eye, Trash,
   Calendar, Columns3, Table2, TrendingUp, Plus, Upload, FileSpreadsheet,
-  X,
+  X, Download,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -206,6 +206,7 @@ export function ChatPanel() {
     processedData, clearMessages, cleanupHistory, rawData,
     setProcessedData, addCleanupAction, addChainLog, setFile, setRawData,
     setStats, setFileBuffer, setHeaderRowIndex, setTotalRawRows, resetData,
+    fileName,
   } = useExcelCopilotStore();
   const [generatedExcel, setGeneratedExcel] = useState<{ data: Record<string, unknown>[]; headers: string[]; sheetName: string; prompt: string } | null>(null);
 
@@ -683,6 +684,34 @@ export function ChatPanel() {
               {hasData ? 'AI-powered formulas, analysis & data insights' : 'Type a question or upload a file to get started'}
             </p>
             <div className="flex items-center gap-2">
+              {hasData && messages.length > 0 && (
+                <button
+                  onClick={async () => {
+                    try {
+                      const { processedData: pd, headers: hd, fileName: fn } = useExcelCopilotStore.getState();
+                      if (!pd) return;
+                      const res = await fetch('/api/export-file', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ data: pd, headers: hd, fileName: fn || 'data', format: 'xlsx' }),
+                      });
+                      if (res.ok) {
+                        const blob = await res.blob();
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `${(fn || 'data').replace(/\.[^.]+$/, '')}_cleaned.xlsx`;
+                        a.click();
+                        URL.revokeObjectURL(url);
+                      }
+                    } catch { /* silent */ }
+                  }}
+                  className="text-[10px] text-[oklch(0.75_0.18_195)] hover:text-[oklch(0.80_0.18_195)] transition-colors flex items-center gap-1 font-medium"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Export</span>
+                </button>
+              )}
               {cleanupHistory.length > 0 && (
                 <button
                   onClick={handleUndo}

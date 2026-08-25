@@ -1,0 +1,711 @@
+     1→'use client';
+     2→
+     3→import { useState, useRef, useEffect, useCallback } from 'react';
+     4→import {
+     5→  Send, Bot, User, Sparkles, Copy, Check, Trash2,
+     6→  FunctionSquare, Paintbrush, BarChart3, Zap, Shield,
+     7→  RotateCcw, ArrowRight, ArrowLeft, Database, Eye, Trash,
+     8→  Calendar, Columns3, Table2, TrendingUp, Plus, Upload, FileSpreadsheet,
+     9→  X,
+    10→} from 'lucide-react';
+    11→import { useExcelCopilotStore } from '@/lib/store';
+    12→import { motion, AnimatePresence } from 'framer-motion';
+    13→import ReactMarkdown from 'react-markdown';
+    14→
+    15→function CodeBlock({ code, language, onApply }: { code: string; language: string; onApply?: () => void }) {
+    16→  const [copied, setCopied] = useState(false);
+    17→
+    18→  const handleCopy = async () => {
+    19→    await navigator.clipboard.writeText(code);
+    20→    setCopied(true);
+    21→    setTimeout(() => setCopied(false), 2000);
+    22→  };
+    23→
+    24→  return (
+    25→    <div className="relative group my-3 rounded-xl overflow-hidden border border-[oklch(0.25_0.03_250)]">
+    26→      <div className="flex items-center justify-between px-4 py-2 bg-[oklch(0.10_0.015_250)] border-b border-[oklch(0.25_0.03_250)]">
+    27→        <span className="text-[10px] font-mono font-bold text-[oklch(0.75_0.18_195)] uppercase tracking-wider">{language}</span>
+    28→        <button
+    29→          onClick={handleCopy}
+    30→          className="flex items-center gap-1 text-[10px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors p-1"
+    31→          title="Copy"
+    32→        >
+    33→          {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+    34→          {copied ? 'Copied' : 'Copy'}
+    35→        </button>
+    36→      </div>
+    37→      <div className="p-4 overflow-x-auto scrollbar-thin">
+    38→        <code className="text-xs font-mono text-[oklch(0.90_0.01_250)] leading-relaxed whitespace-pre">{code}</code>
+    39→      </div>
+    40→      {onApply && (
+    41→        <div className="px-4 py-2 border-t border-[oklch(0.25_0.03_250/0.3)] flex justify-end">
+    42→          <button
+    43→            onClick={onApply}
+    44→            className="px-3 py-1.5 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.80_0.18_195)] hover:shadow-[0_0_15px_oklch(0.75_0.18_195/0.3)] transition-all flex items-center gap-2"
+    45→          >
+    46→            <Zap className="w-3.5 h-3.5" />
+    47→            <span>Apply</span>
+    48→          </button>
+    49→        </div>
+    50→      )}
+    51→    </div>
+    52→  );
+    53→}
+    54→
+    55→function MessageBubble({ message, onApplyCode }: { message: { role: string; content: string; timestamp: Date }; onApplyCode?: (code: string) => void }) {
+    56→  const isUser = message.role === 'user';
+    57→  const isSystem = message.role === 'system';
+    58→
+    59→  // Extract code blocks for the Apply button
+    60→  const codeBlockRegex = /```(\w*)\n?([\s\S]*?)```/g;
+    61→  const codeBlocks: { language: string; code: string }[] = [];
+    62→  let match;
+    63→  while ((match = codeBlockRegex.exec(message.content)) !== null) {
+    64→    codeBlocks.push({ language: match[1] || 'text', code: match[2].trim() });
+    65→  }
+    66→
+    67→  const handleApplyCode = (code: string) => {
+    68→    if (onApplyCode) onApplyCode(code);
+    69→  };
+    70→
+    71→  return (
+    72→    <motion.div
+    73→      initial={{ opacity: 0, y: 10 }}
+    74→      animate={{ opacity: 1, y: 0 }}
+    75→      transition={{ duration: 0.3 }}
+    76→      className={`flex gap-3 ${isUser ? 'justify-end' : ''}`}
+    77→    >
+    78→      {/* AI Avatar */}
+    79→      {!isUser && (
+    80→        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[oklch(0.75_0.18_195/0.2)] to-[oklch(0.65_0.15_180/0.2)] flex items-center justify-center shrink-0 border border-[oklch(0.25_0.03_250/0.3)]">
+    81→          {isSystem ? (
+    82→            <Shield className="w-4 h-4 text-[oklch(0.65_0.22_25)]" />
+    83→          ) : (
+    84→            <Bot className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+    85→          )}
+    86→        </div>
+    87→      )}
+    88→
+    89→      <div
+    90→        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed relative overflow-hidden ${
+    91→          isUser
+    92→            ? 'bg-[oklch(0.20_0.04_250/0.8)] border border-[oklch(0.30_0.04_250/0.4)] rounded-tr-sm text-[oklch(0.95_0.01_250)]'
+    93→            : isSystem
+    94→            ? 'bg-[oklch(0.65_0.22_25/0.08)] text-[oklch(0.85_0.01_250)] border border-[oklch(0.65_0.22_25/0.12)] rounded-tl-sm'
+    95→            : 'bg-[oklch(0.14_0.02_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] rounded-tl-sm text-[oklch(0.90_0.01_250)]'
+    96→        }`}
+    97→      >
+    98→        {/* Shimmer effect on AI messages */}
+    99→        {!isUser && !isSystem && (
+   100→          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[oklch(0.75_0.18_195/0.03)] to-transparent w-[200%] -translate-x-1/2 animate-shimmer pointer-events-none" />
+   101→        )}
+   102→
+   103→        <div className="relative z-10">
+   104→          <ReactMarkdown
+   105→            components={{
+   106→              h1: ({ children }) => <h1 className="text-lg font-bold text-white mb-2">{children}</h1>,
+   107→              h2: ({ children }) => <h2 className="text-base font-bold text-[oklch(0.75_0.18_195)] mt-3 mb-1.5">{children}</h2>,
+   108→              h3: ({ children }) => <h3 className="text-sm font-semibold text-white mt-2 mb-1">{children}</h3>,
+   109→              p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
+   110→              strong: ({ children }) => <strong className="text-white font-semibold">{children}</strong>,
+   111→              code: ({ className, children }) => {
+   112→                const isInline = !className;
+   113→                if (isInline) {
+   114→                  return (
+   115→                    <code className="px-1.5 py-0.5 rounded-md bg-[oklch(0.22_0.04_250)] text-[oklch(0.75_0.18_195)] text-xs font-mono">
+   116→                      {children}
+   117→                    </code>
+   118→                  );
+   119→                }
+   120→                const lang = className?.replace('language-', '') || 'text';
+   121→                const codeText = String(children).replace(/^\n|\n$/g, '');
+   122→                return <CodeBlock code={codeText} language={lang} onApply={() => handleApplyCode(codeText)} />;
+   123→              },
+   124→              pre: ({ children }) => <>{children}</>,
+   125→              ul: ({ children }) => <ul className="list-disc list-inside mb-2 space-y-0.5 text-[oklch(0.80_0.01_250)]">{children}</ul>,
+   126→              ol: ({ children }) => <ol className="list-decimal list-inside mb-2 space-y-0.5 text-[oklch(0.80_0.01_250)]">{children}</ol>,
+   127→              li: ({ children }) => <li className="text-sm">{children}</li>,
+   128→              table: ({ children }) => (
+   129→                <div className="overflow-x-auto my-2 rounded-lg border border-[oklch(0.25_0.03_250)]">
+   130→                  <table className="w-full text-xs">{children}</table>
+   131→                </div>
+   132→              ),
+   133→              th: ({ children }) => (
+   134→                <th className="px-3 py-1.5 text-left bg-[oklch(0.14_0.02_250)] text-[oklch(0.75_0.18_195)] font-medium border-b border-r border-[oklch(0.25_0.03_250)] whitespace-nowrap">
+   135→                  {children}
+   136→                </th>
+   137→              ),
+   138→              td: ({ children }) => (
+   139→                <td className="px-3 py-1.5 border-b border-r border-[oklch(0.20_0.02_250)] whitespace-nowrap text-[oklch(0.80_0.01_250)]">
+   140→                  {children}
+   141→                </td>
+   142→              ),
+   143→              blockquote: ({ children }) => (
+   144→                <blockquote className="pl-3 border-l-2 border-[oklch(0.75_0.18_195/0.3)] text-[oklch(0.60_0.01_250)] italic my-2">
+   145→                  {children}
+   146→                </blockquote>
+   147→              ),
+   148→              hr: () => <hr className="border-[oklch(0.25_0.03_250)] my-3" />,
+   149→            }}
+   150→          >
+   151→            {message.content}
+   152→          </ReactMarkdown>
+   153→        </div>
+   154→
+   155→        {/* Copy/Apply buttons for messages with code blocks */}
+   156→        {!isUser && !isSystem && codeBlocks.length > 0 && (
+   157→          <div className="relative z-10 flex gap-3 mt-3 pt-3 border-t border-[oklch(0.25_0.03_250/0.3)]">
+   158→            <button
+   159→              onClick={() => navigator.clipboard.writeText(codeBlocks[0].code)}
+   160→              className="px-3 py-1.5 bg-[oklch(0.18_0.03_250)] border border-[oklch(0.25_0.03_250/0.4)] rounded-lg text-xs text-[oklch(0.85_0.01_250)] hover:bg-[oklch(0.14_0.02_250)] hover:border-[oklch(0.75_0.18_195/0.3)] transition-colors flex items-center gap-2 shadow-sm"
+   161→            >
+   162→              <Copy className="w-3.5 h-3.5 text-[oklch(0.75_0.18_195)]" />
+   163→              <span>Copy</span>
+   164→            </button>
+   165→            <button
+   166→              onClick={() => handleApplyCode(codeBlocks[0].code)}
+   167→              className="px-3 py-1.5 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.80_0.18_195)] hover:shadow-[0_0_15px_oklch(0.75_0.18_195/0.3)] transition-all shadow-sm flex items-center gap-2"
+   168→            >
+   169→              <Zap className="w-3.5 h-3.5" />
+   170→              <span>Apply</span>
+   171→            </button>
+   172→          </div>
+   173→        )}
+   174→      </div>
+   175→    </motion.div>
+   176→  );
+   177→}
+   178→
+   179→// Quick action tiles for welcome screen
+   180→const QUICK_TILES = [
+   181→  { id: 'summarize', label: 'Summarize Data', desc: 'Get a full overview of your dataset', icon: Database, color: 'oklch(0.75 0.18 195)', prompt: 'Summarize my data' },
+   182→  { id: 'formulas', label: 'Write Formulas', desc: 'VLOOKUP, IF, SUMIF & more', icon: FunctionSquare, color: 'oklch(0.65 0.15 180)', prompt: 'Generate a VLOOKUP formula' },
+   183→  { id: 'cleanup', label: 'Clean Up Data', desc: 'Fix formats, trim, deduplicate', icon: Paintbrush, color: 'oklch(0.80 0.12 80)', prompt: 'Clean the data' },
+   184→  { id: 'anomalies', label: 'Find Issues', desc: 'Detect outliers & anomalies', icon: Eye, color: 'oklch(0.70 0.15 200)', prompt: 'Detect anomalies' },
+   185→  { id: 'duplicates', label: 'Remove Duplicates', desc: 'Find & handle duplicate rows', icon: Trash, color: 'oklch(0.65 0.22 25)', prompt: 'Find duplicates' },
+   186→  { id: 'dates', label: 'Fix Dates', desc: 'Standardize date formats', icon: Calendar, color: 'oklch(0.75 0.15 300)', prompt: 'Fix date formats' },
+   187→  { id: 'transform', label: 'Transform Text', desc: 'Split, extract & combine', icon: Columns3, color: 'oklch(0.70 0.12 160)', prompt: 'Extract text from column' },
+   188→  { id: 'scenario', label: 'What-If Analysis', desc: 'Projections & forecasting', icon: TrendingUp, color: 'oklch(0.60 0.18 250)', prompt: 'Scenario analysis' },
+   189→  { id: 'create', label: 'Create New Sheet', desc: 'Generate Excel from description', icon: FileSpreadsheet, color: 'oklch(0.65 0.18 160)', prompt: 'Create a new spreadsheet' },
+   190→];
+   191→
+   192→const QUICK_START_NO_DATA = [
+   193→  { icon: FileSpreadsheet, label: 'Create Employee Sheet', prompt: 'Create an employee spreadsheet with 25 rows', color: 'oklch(0.75 0.18 195)' },
+   194→  { icon: Sparkles, label: 'What can you do?', prompt: 'What can you do?', color: 'oklch(0.75 0.15 300)' },
+   195→  { icon: FunctionSquare, label: 'How does XLOOKUP work?', prompt: 'How does XLOOKUP work?', color: 'oklch(0.65 0.15 180)' },
+   196→  { icon: BarChart3, label: 'Create Sales Report', prompt: 'Create a sales report spreadsheet with 30 rows', color: 'oklch(0.65 0.22 25)' },
+   197→  { icon: Table2, label: 'Pivot table tutorial', prompt: 'Pivot table tutorial', color: 'oklch(0.70 0.15 200)' },
+   198→];
+   199→
+   200→export function ChatPanel() {
+   201→  const [input, setInput] = useState('');
+   202→  const scrollRef = useRef<HTMLDivElement>(null);
+   203→  const fileInputRef = useRef<HTMLInputElement>(null);
+   204→  const {
+   205→    messages, addMessage, setTyping, isTyping, stats, headers,
+   206→    processedData, clearMessages, cleanupHistory, rawData,
+   207→    setProcessedData, addCleanupAction, addChainLog, setFile, setRawData,
+   208→    setStats, setFileBuffer, setHeaderRowIndex, setTotalRawRows, resetData,
+   209→  } = useExcelCopilotStore();
+   210→  const [generatedExcel, setGeneratedExcel] = useState<{ data: Record<string, unknown>[]; headers: string[]; sheetName: string; prompt: string } | null>(null);
+   211→
+   212→  const hasData = processedData !== null && processedData.length > 0;
+   213→
+   214→  useEffect(() => {
+   215→    if (scrollRef.current) {
+   216→      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+   217→    }
+   218→  }, [messages, isTyping]);
+   219→
+   220→  // Ctrl+K to focus input
+   221→  useEffect(() => {
+   222→    const handler = (e: KeyboardEvent) => {
+   223→      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+   224→        e.preventDefault();
+   225→        const inputEl = document.getElementById('chat-input') as HTMLInputElement | null;
+   226→    if (inputEl) inputEl.focus();
+   227→      }
+   228→    };
+   229→    window.addEventListener('keydown', handler);
+   230→    return () => window.removeEventListener('keydown', handler);
+   231→  }, []);
+   232→
+   233→  const sendMessage = useCallback(async (text: string) => {
+   234→    if (!text.trim()) return;
+   235→    setInput('');
+   236→    addMessage('user', text);
+   237→    setTyping(true);
+   238→    addChainLog('Intent Parsing', `> Parsed: "${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}"`);
+   239→
+   240→    try {
+   241→      // Send up to 200 rows of data to API (enough for AI analysis, avoids huge payloads)
+   242→      const dataPayload = processedData ? processedData.slice(0, 200) : null;
+   243→      const res = await fetch('/api/copilot-chat', {
+   244→        method: 'POST',
+   245→        headers: { 'Content-Type': 'application/json' },
+   246→        body: JSON.stringify({ message: text, stats, headers, data: dataPayload }),
+   247→      });
+   248→
+   249→      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+   250→
+   251→      const data = await res.json();
+   252→      if (data.error) {
+   253→        addMessage('system', `Error: ${data.error}`);
+   254→        addChainLog('Error', `> ${data.error}`, 'error');
+   255→      } else {
+   256→        addMessage('assistant', data.response);
+   257→        addChainLog('Response Generated', `> Delivered ${data.response.length} characters`, 'success');
+   258→
+   259→        // Handle generated Excel
+   260→        if (data.generatedExcel) {
+   261→          setGeneratedExcel({ ...data.generatedExcel, prompt: text });
+   262→        }
+   263→
+   264→        // If the response suggests a cleanup operation, auto-apply it
+   265→        if (data.operation && processedData) {
+   266→          try {
+   267→            const cleanupRes = await fetch('/api/apply-cleanup', {
+   268→              method: 'POST',
+   269→              headers: { 'Content-Type': 'application/json' },
+   270→              body: JSON.stringify({ data: processedData, operation: data.operation, options: data.options || {} }),
+   271→            });
+   272→            if (cleanupRes.ok) {
+   273→              const result = await cleanupRes.json();
+   274→              setProcessedData(result.data);
+   275→              addCleanupAction({
+   276→                type: data.operation,
+   277→                label: data.operationLabel || data.operation,
+   278→                description: `Applied ${data.operation} to dataset`,
+   279→                affectedRows: result.affectedRows,
+   280→              });
+   281→              addMessage('system', `**Applied:** ${data.operationLabel || data.operation} — ${result.affectedRows} rows affected.`);
+   282→            }
+   283→          } catch { /* silent */ }
+   284→        }
+   285→      }
+   286→    } catch (err) {
+   287→      const errorMsg = 'Failed to get a response. Please check your connection and try again.';
+   288→      addMessage('system', errorMsg);
+   289→      addChainLog('Network Error', `> ${errorMsg}`, 'error');
+   290→    } finally {
+   291→      setTyping(false);
+   292→    }
+   293→  }, [addMessage, setTyping, stats, headers, addChainLog, processedData, setProcessedData, addCleanupAction]);
+   294→
+   295→  const handleDownloadExcel = async () => {
+   296→    if (!generatedExcel) return;
+   297→    try {
+   298→      const res = await fetch('/api/create-excel', {
+   299→        method: 'POST',
+   300→        headers: { 'Content-Type': 'application/json' },
+   301→        body: JSON.stringify(generatedExcel),
+   302→      });
+   303→      if (res.ok) {
+   304→        const blob = await res.blob();
+   305→        const url = URL.createObjectURL(blob);
+   306→        const a = document.createElement('a');
+   307→        a.href = url;
+   308→        a.download = `${generatedExcel.sheetName.replace(/[^a-zA-Z0-9_\- ]/g, '_')}.xlsx`;
+   309→        a.click();
+   310→        URL.revokeObjectURL(url);
+   311→        addMessage('system', `**Downloaded:** ${generatedExcel.sheetName}.xlsx (${generatedExcel.data.length} rows)`);
+   312→        setGeneratedExcel(null);
+   313→      }
+   314→    } catch {
+   315→      addMessage('system', 'Failed to download generated Excel.');
+   316→    }
+   317→  };
+   318→
+   319→  const handleKeyDown = (e: React.KeyboardEvent) => {
+   320→    if (e.key === 'Enter' && !e.shiftKey) {
+   321→      e.preventDefault();
+   322→      sendMessage(input);
+   323→    }
+   324→  };
+   325→
+   326→  const handleClearChat = () => {
+   327→    clearMessages();
+   328→  };
+   329→
+   330→  const handleUndo = () => {
+   331→    if (rawData) {
+   332→      setProcessedData(rawData);
+   333→      addCleanupAction({
+   334→        type: 'undo_all', label: 'Undo All AI Actions', description: 'Reverted to original data', affectedRows: rawData.length,
+   335→      });
+   336→      addMessage('system', '**All AI actions undone.** Data reverted to original state.');
+   337→      addChainLog('Undo', '> Reverted to original data', 'warning');
+   338→    }
+   339→  };
+   340→
+   341→  // Plus button: open file upload
+   342→  const handlePlusClick = () => {
+   343→    fileInputRef.current?.click();
+   344→  };
+   345→
+   346→  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   347→    const f = e.target.files?.[0];
+   348→    if (!f) return;
+   349→    e.target.value = '';
+   350→
+   351→    const formData = new FormData();
+   352→    formData.append('file', f);
+   353→    setTyping(true);
+   354→    try {
+   355→      const res = await fetch('/api/process-file', { method: 'POST', body: formData });
+   356→      if (!res.ok) { addMessage('system', 'Failed to process file.'); setTyping(false); return; }
+   357→      const result = await res.json();
+   358→      resetData();
+   359→      setFile(f.name, f.size, f.type);
+   360→      setRawData(result.data, result.headers);
+   361→      setProcessedData(result.data);
+   362→      setStats(result.stats);
+   363→      const arrayBuf = await f.arrayBuffer();
+   364→      setFileBuffer(Array.from(new Uint8Array(arrayBuf)));
+   365→      if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
+   366→      if (result.totalRawRows) setTotalRawRows(result.totalRawRows);
+   367→      addMessage('system', `**${f.name}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`);
+   368→    } catch {
+   369→      addMessage('system', 'Failed to upload file. Please try again.');
+   370→    } finally {
+   371→      setTyping(false);
+   372→    }
+   373→  };
+   374→
+   375→  // Apply code: extract formula or operation and apply
+   376→  const handleApplyCode = async (code: string) => {
+   377→    if (!processedData) {
+   378→      addMessage('system', 'No data loaded. Upload a file first.');
+   379→      return;
+   380→    }
+   381→
+   382→    // Try to detect if it's a cleanup operation
+   383→    const lowerCode = code.toLowerCase();
+   384→    let operation = '';
+   385→    let options: Record<string, unknown> = {};
+   386→    let label = '';
+   387→
+   388→    if (lowerCode.includes('trim') && lowerCode.includes('whitespace')) {
+   389→      operation = 'trim_whitespace'; label = 'Trim Whitespace';
+   390→    } else if (lowerCode.includes('remove') && lowerCode.includes('duplicate')) {
+   391→      operation = 'remove_duplicates'; label = 'Remove Duplicates';
+   392→    } else if (lowerCode.includes('uppercase')) {
+   393→      operation = 'uppercase'; label = 'Convert to Uppercase';
+   394→    } else if (lowerCode.includes('lowercase')) {
+   395→      operation = 'lowercase'; label = 'Convert to Lowercase';
+   396→    } else if (lowerCode.includes('title') && lowerCode.includes('case')) {
+   397→      operation = 'titlecase'; label = 'Convert to Title Case';
+   398→    } else if (lowerCode.includes('remove') && lowerCode.includes('empty')) {
+   399→      operation = 'remove_empty_rows'; label = 'Remove Empty Rows';
+   400→    } else if (lowerCode.includes('non-printable')) {
+   401→      operation = 'remove_non_printable'; label = 'Remove Non-Printable Characters';
+   402→    }
+   403→
+   404→    if (operation) {
+   405→      setTyping(true);
+   406→      addMessage('user', `Apply: ${label}`);
+   407→      try {
+   408→        const res = await fetch('/api/apply-cleanup', {
+   409→          method: 'POST',
+   410→          headers: { 'Content-Type': 'application/json' },
+   411→          body: JSON.stringify({ data: processedData, operation, options }),
+   412→        });
+   413→        if (res.ok) {
+   414→          const result = await res.json();
+   415→          setProcessedData(result.data);
+   416→          addCleanupAction({ type: operation, label, description: `Applied ${label}`, affectedRows: result.affectedRows });
+   417→          addMessage('assistant', `**${label}** applied successfully. **${result.affectedRows} rows** affected.`);
+   418→        } else {
+   419→          addMessage('system', `Failed to apply operation: ${label}`);
+   420→        }
+   421→      } catch {
+   422→        addMessage('system', `Network error applying: ${label}`);
+   423→      } finally {
+   424→        setTyping(false);
+   425→      }
+   426→    } else {
+   427→      // For formulas or unrecognized code, copy to clipboard and show info
+   428→      await navigator.clipboard.writeText(code);
+   429→      addMessage('system', `Code copied to clipboard. Paste it into Excel to use the formula.`);
+   430→    }
+   431→  };
+   432→
+   433→  return (
+   434→    <div className="flex flex-col h-full relative">
+   435→      {/* Hidden file input for Plus button */}
+   436→      <input ref={fileInputRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={handleFileUpload} />
+   437→
+   438→      {/* Chat Header with Back */}
+   439→      <div className="h-10 border-b border-[oklch(0.25_0.03_250/0.3)] flex items-center justify-between px-4 bg-[oklch(0.10_0.015_250/0.6)] shrink-0">
+   440→        <div className="flex items-center gap-2">
+   441→          <Sparkles className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+   442→          <span className="text-xs font-bold text-[oklch(0.70_0.02_250)]">AI Copilot</span>
+   443→          {hasData && (
+   444→            <span className="text-[10px] text-[oklch(0.45_0.01_250)] ml-1">
+   445→              {processedData!.length} rows loaded
+   446→            </span>
+   447→          )}
+   448→        </div>
+   449→        <div className="flex items-center gap-1.5">
+   450→          {hasData && (
+   451→            <button
+   452→              onClick={resetData}
+   453→              className="flex items-center gap-1 px-2 py-1 text-[11px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+   454→              title="Clear data"
+   455→            >
+   456→              <ArrowLeft className="w-3 h-3" />
+   457→              <span className="hidden sm:inline">Clear</span>
+   458→            </button>
+   459→          )}
+   460→          {messages.length > 0 && (
+   461→            <button
+   462→              onClick={handleClearChat}
+   463→              className="flex items-center gap-1 px-2 py-1 text-[11px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
+   464→              title="Clear chat"
+   465→            >
+   466→              <Trash2 className="w-3 h-3" />
+   467→            </button>
+   468→          )}
+   469→        </div>
+   470→      </div>
+   471→
+   472→      {/* ===== Messages Area ===== */}
+   473→      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto scrollbar-thin p-6 space-y-6 pb-28 lg:pb-6">
+   474→
+   475→        {/* Generated Excel Download Banner */}
+   476→      {generatedExcel && (
+   477→        <motion.div
+   478→          initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}
+   479→          className="mx-6 mt-3 p-4 rounded-xl bg-gradient-to-r from-[oklch(0.20_0.06_160)] to-[oklch(0.18_0.05_195)] border border-[oklch(0.65_0.18_160/0.3)]"
+   480→        >
+   481→          <div className="flex items-center justify-between gap-3">
+   482→            <div className="flex items-center gap-3">
+   483→              <div className="w-10 h-10 rounded-lg bg-[oklch(0.65_0.18_160/0.15)] flex items-center justify-center shrink-0">
+   484→                <FileSpreadsheet className="w-5 h-5 text-[oklch(0.65_0.18_160)]" />
+   485→              </div>
+   486→              <div>
+   487→                <p className="text-sm font-semibold text-white">Excel Generated</p>
+   488→                <p className="text-xs text-[oklch(0.70_0.02_250)]">{generatedExcel.sheetName} — {generatedExcel.data.length} rows x {generatedExcel.headers.length} columns</p>
+   489→              </div>
+   490→            </div>
+   491→            <div className="flex items-center gap-2">
+   492→              <button
+   493→                onClick={handleDownloadExcel}
+   494→                className="px-4 py-2 bg-[oklch(0.65_0.18_160)] text-[oklch(0.08_0.01_250)] rounded-lg text-xs font-semibold hover:bg-[oklch(0.70_0.18_160)] hover:shadow-[0_0_15px_oklch(0.65_0.18_160/0.3)] transition-all flex items-center gap-2"
+   495→              >
+   496→                <Upload className="w-3.5 h-3.5" />
+   497→                <span>Download .xlsx</span>
+   498→              </button>
+   499→              <button
+   500→                onClick={() => setGeneratedExcel(null)}
+   501→                className="p-2 text-[oklch(0.50_0.01_250)] hover:text-white hover:bg-[oklch(0.22_0.04_250)] rounded-lg transition-all"
+   502→              >
+   503→                <X className="w-4 h-4" />
+   504→              </button>
+   505→            </div>
+   506→          </div>
+   507→        </motion.div>
+   508→      )}
+   509→
+   510→      {/* ===== WELCOME STATE (no messages yet) ===== */}
+   511→        {messages.length === 0 && (
+   512→          <motion.div
+   513→            initial={{ opacity: 0, y: 12 }}
+   514→            animate={{ opacity: 1, y: 0 }}
+   515→            transition={{ duration: 0.4 }}
+   516→            className="flex flex-col gap-5"
+   517→          >
+   518→            <div className="flex justify-center">
+   519→              <span className="px-3 py-1 bg-[oklch(0.14_0.02_250)] rounded-full text-[10px] font-bold text-[oklch(0.50_0.01_250)] uppercase tracking-wider border border-[oklch(0.25_0.03_250/0.3)]">
+   520→                Today
+   521→              </span>
+   522→            </div>
+   523→
+   524→            <div className="text-center py-4">
+   525→              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[oklch(0.75_0.18_195/0.15)] to-[oklch(0.65_0.15_180/0.15)] flex items-center justify-center mx-auto mb-3 cyan-glow">
+   526→                <Sparkles className="w-6 h-6 text-[oklch(0.75_0.18_195)]" />
+   527→              </div>
+   528→              <h2 className="text-lg font-bold text-white mb-1">Excel Copilot</h2>
+   529→              <p className="text-sm text-[oklch(0.55_0.01_250)]">
+   530→                {hasData
+   531→                  ? `${processedData!.length} rows, ${headers.length} columns loaded`
+   532→                  : 'Ask about formulas, cleanup, or upload data'}
+   533→              </p>
+   534→            </div>
+   535→
+   536→            {hasData ? (
+   537→              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 max-w-2xl mx-auto">
+   538→                {QUICK_TILES.map((tile) => {
+   539→                  const Icon = tile.icon;
+   540→                  return (
+   541→                    <motion.button
+   542→                      key={tile.id}
+   543→                      onClick={() => sendMessage(tile.prompt)}
+   544→                      whileHover={{ scale: 1.03 }}
+   545→                      whileTap={{ scale: 0.97 }}
+   546→                      className="flex flex-col items-center gap-2 p-4 rounded-xl text-left transition-all group cursor-pointer bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.2)]"
+   547→                      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = 'oklch(0.18 0.03 250 / 0.8)'; }}
+   548→                      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = 'oklch(0.10 0.015 250 / 0.6)'; }}
+   549→                    >
+   550→                      <div className="w-10 h-10 rounded-lg flex items-center justify-center" style={{ background: tile.color.replace(')', ' / 0.12)') }}>
+   551→                        <Icon className="w-5 h-5" style={{ color: tile.color }} />
+   552→                      </div>
+   553→                      <span className="text-xs font-semibold text-[oklch(0.85_0.01_250)] group-hover:text-white transition-colors leading-tight text-center">
+   554→                        {tile.label}
+   555→                      </span>
+   556→                      <span className="text-[10px] text-[oklch(0.45_0.01_250)] leading-tight text-center">
+   557→                        {tile.desc}
+   558→                      </span>
+   559→                    </motion.button>
+   560→                  );
+   561→                })}
+   562→              </div>
+   563→            ) : (
+   564→              <div className="space-y-2 max-w-md mx-auto w-full">
+   565→                <p className="text-[10px] font-bold text-[oklch(0.50_0.01_250)] uppercase tracking-wider px-1">Quick Start</p>
+   566→                {QUICK_START_NO_DATA.map((item) => {
+   567→                  const Icon = item.icon;
+   568→                  return (
+   569→                    <button
+   570→                      key={item.label}
+   571→                      onClick={() => sendMessage(item.prompt)}
+   572→                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-[oklch(0.75_0.18_195/0.05)] transition-all text-left group border border-transparent hover:border-[oklch(0.25_0.03_250/0.4)]"
+   573→                    >
+   574→                      <div className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: item.color.replace(')', ' / 0.1)') }}>
+   575→                        <Icon className="w-5 h-5" style={{ color: item.color }} />
+   576→                      </div>
+   577→                      <div className="flex-1 min-w-0">
+   578→                        <span className="text-sm font-medium text-[oklch(0.80_0.01_250)] group-hover:text-white transition-colors block">
+   579→                          {item.label}
+   580→                        </span>
+   581→                      </div>
+   582→                      <ArrowRight className="w-4 h-4 text-[oklch(0.35_0.01_250)] group-hover:text-[oklch(0.75_0.18_195)] transition-colors shrink-0" />
+   583→                    </button>
+   584→                  );
+   585→                })}
+   586→              </div>
+   587→            )}
+   588→
+   589→            {!hasData && (
+   590→              <div className="flex items-center justify-center gap-2 text-xs text-[oklch(0.40_0.01_250)] py-2">
+   591→                <Zap className="w-3.5 h-3.5" />
+   592→                <span>Upload a spreadsheet to unlock full analysis</span>
+   593→              </div>
+   594→            )}
+   595→          </motion.div>
+   596→        )}
+   597→
+   598→        {messages.map((msg) => (
+   599→          <MessageBubble key={msg.id} message={msg} onApplyCode={handleApplyCode} />
+   600→        ))}
+   601→
+   602→        <AnimatePresence>
+   603→          {isTyping && (
+   604→            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="flex gap-3">
+   605→              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-[oklch(0.75_0.18_195/0.2)] to-[oklch(0.65_0.15_180/0.2)] flex items-center justify-center shrink-0 border border-[oklch(0.25_0.03_250/0.3)] opacity-50">
+   606→                <Bot className="w-4 h-4 text-[oklch(0.75_0.18_195)]" />
+   607→              </div>
+   608→              <div className="bg-[oklch(0.14_0.02_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] rounded-2xl rounded-tl-sm py-3 px-4 flex items-center gap-1.5 h-10 w-16 justify-center">
+   609→                <div className="w-1.5 h-1.5 bg-[oklch(0.75_0.18_195/0.6)] rounded-full pulse-cyan" />
+   610→                <div className="w-1.5 h-1.5 bg-[oklch(0.75_0.18_195/0.6)] rounded-full pulse-cyan" style={{ animationDelay: '0.3s' }} />
+   611→                <div className="w-1.5 h-1.5 bg-[oklch(0.75_0.18_195/0.6)] rounded-full pulse-cyan" style={{ animationDelay: '0.6s' }} />
+   612→              </div>
+   613→            </motion.div>
+   614→          )}
+   615→        </AnimatePresence>
+   616→      </div>
+   617→
+   618→      {/* Action bar when data is loaded and has messages */}
+   619→      <AnimatePresence>
+   620→        {hasData && messages.length > 0 && (
+   621→          <motion.div
+   622→            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+   623→            transition={{ duration: 0.2 }}
+   624→            className="shrink-0 overflow-hidden border-t border-[oklch(0.20_0.02_250/0.4)]"
+   625→          >
+   626→            <div className="px-6 py-2.5 space-y-1.5">
+   627→              <div className="flex items-center gap-1.5 mb-1">
+   628→                <Sparkles className="w-3 h-3 text-[oklch(0.75_0.18_195)]" />
+   629→                <span className="text-[10px] font-bold text-[oklch(0.55_0.10_195)] uppercase tracking-wider">Actions</span>
+   630→              </div>
+   631→              <div className="flex flex-wrap gap-2">
+   632→                {['Summarize data', 'Analyze column', 'Find correlations', 'Show top 10', 'Distribution', 'Detect anomalies', 'Create pivot', 'Create new sheet'].map((prompt) => (
+   633→                  <button
+   634→                    key={prompt}
+   635→                    onClick={() => sendMessage(prompt)}
+   636→                    className="px-3 py-1.5 text-xs rounded-lg bg-[oklch(0.75_0.18_195/0.06)] text-[oklch(0.70_0.02_250)] border border-[oklch(0.75_0.18_195/0.1)] hover:bg-[oklch(0.75_0.18_195/0.12)] hover:text-[oklch(0.75_0.18_195)] hover:border-[oklch(0.75_0.18_195/0.2)] transition-all"
+   637→                  >
+   638→                    {prompt}
+   639→                  </button>
+   640→                ))}
+   641→              </div>
+   642→            </div>
+   643→          </motion.div>
+   644→        )}
+   645→      </AnimatePresence>
+   646→
+   647→      {/* Input Bar */}
+   648→      <div className="lg:relative absolute bottom-0 left-0 right-0 z-20 p-6 pt-0 lg:p-0 lg:pt-0">
+   649→        <div className="max-w-3xl mx-auto">
+   650→          <div className="relative flex items-center gap-2 rounded-2xl glass-panel p-2 transition-all focus-within:cyan-border-glow group hover:border-[oklch(0.75_0.18_195/0.3)]">
+   651→            <div className="absolute inset-0 shadow-[0_0_15px_oklch(0.75_0.18_195/0.08)] group-hover:shadow-[0_0_20px_oklch(0.75_0.18_195/0.15)] transition-shadow pointer-events-none rounded-2xl" />
+   652→
+   653→            {/* Plus button - opens file upload */}
+   654→            <button
+   655→              onClick={handlePlusClick}
+   656→              className="p-2 text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.75_0.18_195)] transition-colors relative z-10"
+   657→              title="Upload file"
+   658→            >
+   659→              <Plus className="w-5 h-5" />
+   660→            </button>
+   661→
+   662→            <input
+   663→              id="chat-input"
+   664→              value={input}
+   665→              onChange={(e) => setInput(e.target.value)}
+   666→              onKeyDown={handleKeyDown}
+   667→              placeholder={hasData ? 'Ask a formula or request a cleaning task...' : 'Ask me anything about Excel...'}
+   668→              type="text"
+   669→              className="flex-1 bg-transparent text-sm text-white placeholder-[oklch(0.45_0.01_250)] focus:outline-none py-3 px-2 relative z-10"
+   670→            />
+   671→
+   672→            <button
+   673→              onClick={() => sendMessage(input)}
+   674→              disabled={!input.trim() || isTyping}
+   675→              className="p-2.5 bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] rounded-xl hover:bg-[oklch(0.80_0.18_195)] hover:shadow-[0_0_15px_oklch(0.75_0.18_195/0.3)] transition-all shadow-sm ml-1 flex items-center justify-center relative z-10 disabled:opacity-30 disabled:cursor-not-allowed"
+   676→            >
+   677→              <Send className="w-4 h-4" />
+   678→            </button>
+   679→          </div>
+   680→
+   681→          <div className="flex items-center justify-between mt-2 px-2">
+   682→            <p className="text-[10px] text-[oklch(0.40_0.01_250)]">
+   683→              {hasData ? 'AI-powered formulas, analysis & data insights' : 'Type a question or upload a file to get started'}
+   684→            </p>
+   685→            <div className="flex items-center gap-2">
+   686→              {cleanupHistory.length > 0 && (
+   687→                <button
+   688→                  onClick={handleUndo}
+   689→                  className="text-[10px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] transition-colors flex items-center gap-1"
+   690→                >
+   691→                  <RotateCcw className="w-3 h-3" />
+   692→                  <span>Undo</span>
+   693→                </button>
+   694→              )}
+   695→              {messages.length > 0 && (
+   696→                <button
+   697→                  onClick={handleClearChat}
+   698→                  className="text-[10px] text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)] transition-colors flex items-center gap-1"
+   699→                >
+   700→                  <Trash2 className="w-3 h-3" />
+   701→                  <span>Clear</span>
+   702→                </button>
+   703→              )}
+   704→            </div>
+   705→          </div>
+   706→        </div>
+   707→      </div>
+   708→    </div>
+   709→  );
+   710→}
+   711→

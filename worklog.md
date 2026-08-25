@@ -112,3 +112,26 @@ Stage Summary:
 - Forgot Password: User clicks "Forgot password?" → enters email → receives OTP (demo mode shows it) → enters OTP + new password + confirm → password reset + all sessions destroyed → redirected to login
 - Back buttons: Every auth view (verify-email, verify-mfa, forgot-password, reset-password) has a back button. Chat panel has Clear data + Clear chat. Data preview has Clear button. Cleaning Hub has Clear button.
 - Build passes with all new routes registered.
+---
+Task ID: 1
+Agent: main
+Task: Add export button visibility, backend datasets, back buttons, and forgot password flow
+
+Work Log:
+- Added prominent Export XLSX button to DataPreviewPanel toolbar (page.tsx)
+- Added Export button with Download icon to ChatPanel bottom bar (visible after task completion)
+- Added Export CSV button alongside Export XLSX in AppSidebar workbook card
+- Changed "Clear" back button label to "Back" in DataPreviewPanel
+- Created /api/datasets route (GET lists datasets, POST loads one)
+- Copied Cola.xlsx to /datasets/ directory as sample dataset
+- Added "Try Sample Datasets" toggle button to CompactUploadZone (data preview panel upload area)
+- Added "Sample Datasets" button with expandable dataset list to AppSidebar
+- Verified forgot password flow already exists (ForgotPasswordForm, ResetPasswordForm, forgot-password API, reset-password API)
+- Verified back buttons exist in auth views (login, register, forgot-password, reset-password, verify-email, verify-mfa)
+- Fixed build errors with JSX nesting in datasets sections
+
+Stage Summary:
+- Export buttons now visible: 1) DataPreviewPanel toolbar, 2) ChatPanel bottom bar after messages, 3) AppSidebar (XLSX + CSV)
+- Backend datasets API at /api/datasets with Cola.xlsx pre-loaded
+- Sample Datasets accessible from both sidebar and upload zone
+- Forgot password with email confirmation was already fully implemented

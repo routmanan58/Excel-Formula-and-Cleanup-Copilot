@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useMemo } from 'react';
 import {
   Settings, HelpCircle, Sparkles, Table2, Paintbrush, X,
   Upload, Search, Filter, ArrowUpDown, FileSpreadsheet,
-  Maximize2, Minimize2, ArrowLeft,
+  Maximize2, Minimize2, ArrowLeft, Database,
 } from 'lucide-react';
 import { useExcelCopilotStore } from '@/lib/store';
 import { DataGrid } from '@/components/excel-copilot/DataGrid';
@@ -25,6 +25,31 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
     previewFilters, previewSortCol, previewSortDir,
     setPreviewSort,
   } = useExcelCopilotStore();
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExport = async (format: 'xlsx' | 'csv' = 'xlsx') => {
+    if (!processedData || !hasData) return;
+    setIsExporting(true);
+    try {
+      const res = await fetch('/api/export-file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ data: processedData, headers, fileName: fileName || 'data', format }),
+      });
+      if (res.ok) {
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const baseName = (fileName || 'data').split('.').slice(0, -1).join('.') || fileName || 'data';
+        a.download = `${baseName}_cleaned.${format}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(`Exported as ${format.toUpperCase()} successfully`);
+      }
+    } catch { showToast('Export failed'); }
+    finally { setIsExporting(false); }
+  };
   const hasData = processedData !== null && processedData.length > 0;
   const [searchTerm, setSearchTerm] = useState('');
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
@@ -113,12 +138,23 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
         <div className="flex items-center gap-1.5">
           {hasData && (
             <button
+              onClick={() => handleExport('xlsx')}
+              disabled={isExporting}
+              className="flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold rounded-lg bg-[oklch(0.75_0.18_195)] text-[oklch(0.08_0.01_250)] hover:bg-[oklch(0.80_0.18_195)] disabled:opacity-40 transition-all shadow-sm"
+              title="Download cleaned Excel"
+            >
+              <Upload className="w-3.5 h-3.5" />
+              <span>Export</span>
+            </button>
+          )}
+          {hasData && (
+            <button
               onClick={resetData}
               className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.65_0.22_25)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors flex items-center gap-1 text-[11px]"
               title="Clear data & go back"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Clear</span>
+              <span className="hidden sm:inline">Back</span>
             </button>
           )}
           <button
@@ -300,10 +336,45 @@ function CompactUploadZone() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [activeFileType, setActiveFileType] = useState<string>('.xlsx,.xls,.csv');
+  const [showDatasets, setShowDatasets] = useState(false);
+  const [datasets, setDatasets] = useState<Array<{id:string;name:string;description:string;rows:number;cols:number;size:string;category:string}>>([]);
   const {
     setFile, setRawData, setProcessedData, setStats, addMessage,
-    setProcessing, resetData, setFileBuffer, setHeaderRowIndex, setTotalRawRows,
+    setProcessing, resetData, setHeaderRowIndex, setTotalRawRows,
   } = useExcelCopilotStore();
+
+  const loadDatasets = async () => {
+    try {
+      const res = await fetch('/api/datasets');
+      if (res.ok) {
+        const data = await res.json();
+        setDatasets(data.datasets || []);
+      }
+    } catch { /* silent */ }
+  };
+
+  const handleLoadDataset = async (datasetId: string) => {
+    setIsLoading(true);
+    setProcessing(true);
+    try {
+      const res = await fetch('/api/datasets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ datasetId }),
+      });
+      if (!res.ok) { setError('Failed to load dataset'); return; }
+      const result = await res.json();
+      resetData();
+      setFile(result.fileName, 0, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+      setRawData(result.data, result.headers);
+      setProcessedData(result.data);
+      setStats(result.stats);
+      if (result.headerRowIndex !== undefined) setHeaderRowIndex(result.headerRowIndex);
+      setTotalRawRows(result.data.length);
+      addMessage('system', `**${result.fileName}** loaded. **${result.stats.totalRows} rows** x **${result.stats.totalCols} columns**. Ask me to analyze, clean, or generate formulas.`);
+    } catch { setError('Failed to load dataset'); }
+    finally { setIsLoading(false); setProcessing(false); }
+  };
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -418,6 +489,36 @@ function CompactUploadZone() {
           </motion.div>
         )}
       </AnimatePresence>
+      <button
+        onClick={() => { if (!showDatasets) loadDatasets(); setShowDatasets(!showDatasets); }}
+        className="flex items-center gap-2 mx-auto text-xs text-[oklch(0.55_0.10_195)] hover:text-[oklch(0.75_0.18_195)] transition-colors mt-3"
+      >
+        <Database className="w-3.5 h-3.5" />
+        <span>{showDatasets ? 'Hide' : 'Try Sample Datasets'}</span>
+      </button>
+      {showDatasets && datasets.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {datasets.map((ds) => (
+            <button
+              key={ds.id}
+              onClick={() => handleLoadDataset(ds.id)}
+              disabled={isLoading}
+              className="w-full p-3 rounded-xl text-left bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.3)] transition-all group"
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-white group-hover:text-[oklch(0.75_0.18_195)] transition-colors">{ds.name}</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[oklch(0.75_0.18_195/0.1)] text-[oklch(0.75_0.18_195)] font-bold uppercase">{ds.category}</span>
+              </div>
+              <p className="text-[10px] text-[oklch(0.50_0.01_250)] mt-1 leading-relaxed">{ds.description}</p>
+              <div className="flex gap-3 mt-2 text-[10px] text-[oklch(0.45_0.01_250)]">
+                <span>{ds.rows} rows</span>
+                <span>{ds.cols} cols</span>
+                <span>{ds.size}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
