@@ -339,7 +339,7 @@ export function HistoryPanel() {
 
 // ===================== PROMPTS LIBRARY PANEL =====================
 export function PromptsPanel() {
-  const { addMessage, processedData } = useExcelCopilotStore();
+  const { sendCopilotMessage, processedData } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
 
   const promptCategories = [
@@ -397,10 +397,10 @@ export function PromptsPanel() {
                   key={p.label}
                   onClick={() => {
                     if (!hasData && cat.title === 'Data Cleaning') {
-                      addMessage('system', 'Upload a file first to use cleaning prompts.');
+                      sendCopilotMessage('I want to clean data but have no file loaded. What should I do?');
                       return;
                     }
-                    addMessage('user', p.prompt);
+                    sendCopilotMessage(p.prompt);
                   }}
                   className="w-full text-left p-2.5 rounded-lg hover:bg-[oklch(0.18_0.03_250)] transition-all border border-transparent hover:border-[oklch(0.25_0.03_250/0.3)] group"
                 >
@@ -421,7 +421,7 @@ export function PromptsPanel() {
 
 // ===================== INSIGHTS PANEL =====================
 export function InsightsPanel() {
-  const { stats, processedData, headers, addMessage } = useExcelCopilotStore();
+  const { stats, processedData, headers, sendCopilotMessage } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
 
   if (!hasData || !stats) {
@@ -478,7 +478,7 @@ export function InsightsPanel() {
         <div className="space-y-1.5">
           {stats.columns.map((col) => (
             <div key={col.name} className="flex items-center gap-3 p-2 rounded-lg hover:bg-[oklch(0.18_0.03_250)] transition-colors cursor-pointer"
-              onClick={() => addMessage('user', `Tell me about the "${col.name}" column`)}
+              onClick={() => sendCopilotMessage(`Tell me about the "${col.name}" column`)}
             >
               <div className={`w-2 h-2 rounded-full shrink-0 ${
                 col.type === 'number' ? 'bg-[oklch(0.75_0.18_195)]' :
@@ -501,7 +501,7 @@ export function InsightsPanel() {
           {['Summarize data', 'Find duplicates', 'Detect anomalies', 'Column stats'].map((prompt) => (
             <button
               key={prompt}
-              onClick={() => addMessage('user', prompt)}
+              onClick={() => sendCopilotMessage(prompt)}
               className="px-3 py-1.5 text-xs rounded-lg bg-[oklch(0.75_0.18_195/0.06)] text-[oklch(0.70_0.02_250)] border border-[oklch(0.75_0.18_195/0.1)] hover:bg-[oklch(0.75_0.18_195/0.12)] hover:text-[oklch(0.75_0.18_195)] transition-all"
             >
               {prompt}
@@ -616,28 +616,27 @@ export function FilesPanel() {
 export function FilterPopover({ open, onClose, anchorRect }: {
   open: boolean; onClose: () => void; anchorRect: DOMRect | null;
 }) {
-  const { headers, processedData } = useExcelCopilotStore();
+  const { headers, previewFilters, addPreviewFilter, removePreviewFilter, clearPreviewFilters } = useExcelCopilotStore();
   const [filterCol, setFilterCol] = useState<string>(headers[0] || '');
   const [filterOp, setFilterOp] = useState<string>('contains');
   const [filterVal, setFilterVal] = useState('');
-  const [activeFilters, setActiveFilters] = useState<Array<{ col: string; op: string; val: string }>>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   const applyFilter = () => {
-    if (!filterCol || !filterVal) return;
-    const newFilter = { col: filterCol, op: filterOp, val: filterVal };
-    setActiveFilters(prev => [...prev, newFilter]);
+    if (!filterCol) return;
+    if (filterOp !== 'not_empty' && filterOp !== 'is_empty' && !filterVal) return;
+    addPreviewFilter({ col: filterCol, op: filterOp, val: filterVal });
     setFilterVal('');
-    setToast(`Filter applied: ${filterCol} ${filterOp} "${filterVal}"`);
+    setToast(`Filter applied: ${filterCol} ${filterOp.replace(/_/g, ' ')}${filterVal ? ` "${filterVal}"` : ''}`);
     setTimeout(() => setToast(null), 2000);
   };
 
   const removeFilter = (idx: number) => {
-    setActiveFilters(prev => prev.filter((_, i) => i !== idx));
+    removePreviewFilter(idx);
   };
 
   const clearAllFilters = () => {
-    setActiveFilters([]);
+    clearPreviewFilters();
     setToast('All filters cleared');
     setTimeout(() => setToast(null), 2000);
   };
@@ -708,18 +707,18 @@ export function FilterPopover({ open, onClose, anchorRect }: {
               </div>
 
               {/* Active Filters */}
-              {activeFilters.length > 0 && (
+              {previewFilters.length > 0 && (
                 <div className="mt-3 pt-3 border-t border-[oklch(0.25_0.03_250/0.4)]">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-[10px] font-bold text-[oklch(0.50_0.01_250)] uppercase tracking-wider">Active Filters</span>
                     <button onClick={clearAllFilters} className="text-[10px] text-[oklch(0.65_0.22_25)] hover:underline">Clear all</button>
                   </div>
                   <div className="space-y-1">
-                    {activeFilters.map((f, i) => (
+                    {previewFilters.map((f, i) => (
                       <div key={i} className="flex items-center justify-between px-2 py-1.5 rounded-lg bg-[oklch(0.18_0.03_250)] text-xs">
                         <span className="text-[oklch(0.70_0.02_250)]">
                           <span className="text-[oklch(0.75_0.18_195)] font-medium">{f.col}</span>{' '}
-                          {f.op.replace('_', ' ')} "{f.val}"
+                          {f.op.replace('_', ' ')}{f.val ? ` "${f.val}"` : ''}
                         </span>
                         <button onClick={() => removeFilter(i)} className="text-[oklch(0.50_0.01_250)] hover:text-[oklch(0.65_0.22_25)]">
                           <X className="w-3 h-3" />

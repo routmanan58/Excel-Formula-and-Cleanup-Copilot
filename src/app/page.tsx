@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useMemo } from 'react';
 import {
   Settings, HelpCircle, Sparkles, Table2, Paintbrush, X,
   Upload, Search, Filter, ArrowUpDown, FileSpreadsheet,
@@ -20,7 +20,11 @@ import { SettingsModal, HelpModal, FilterPopover, Toast, useToast } from '@/comp
 
 // --- Data Preview Panel (right side) ---
 function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
-  const { processedData, fileName, stats, resetData, addMessage, setChatOpen, headers } = useExcelCopilotStore();
+  const {
+    processedData, fileName, stats, resetData, addMessage, setChatOpen, headers,
+    previewFilters, previewSortCol, previewSortDir,
+    setPreviewSort,
+  } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
   const [searchTerm, setSearchTerm] = useState('');
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
@@ -30,10 +34,52 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
   const { toast, showToast } = useToast();
 
   const data = processedData || [];
-  const filteredData = searchTerm
-    ? data.filter((row) => Object.values(row).some((v) => String(v).toLowerCase().includes(searchTerm.toLowerCase())))
-    : data;
-  const displayData = filteredData.slice(0, 50);
+
+  // Apply all filters from store
+  const filteredData = useMemo(() => {
+    let result = data;
+    // Text search
+    if (searchTerm) {
+      const lower = searchTerm.toLowerCase();
+      result = result.filter((row) => Object.values(row).some((v) => String(v).toLowerCase().includes(lower)));
+    }
+    // Column filters
+    for (const f of previewFilters) {
+      result = result.filter((row) => {
+        const cellVal = String(row[f.col] ?? '').toLowerCase();
+        const val = f.val.toLowerCase();
+        switch (f.op) {
+          case 'contains': return cellVal.includes(val);
+          case 'equals': return cellVal === val;
+          case 'starts_with': return cellVal.startsWith(val);
+          case 'ends_with': return cellVal.endsWith(val);
+          case 'greater_than': return Number(row[f.col]) > Number(f.val);
+          case 'less_than': return Number(row[f.col]) < Number(f.val);
+          case 'not_empty': return row[f.col] !== null && row[f.col] !== undefined && row[f.col] !== '';
+          case 'is_empty': return row[f.col] === null || row[f.col] === undefined || row[f.col] === '';
+          default: return true;
+        }
+      });
+    }
+    return result;
+  }, [data, searchTerm, previewFilters]);
+
+  // Apply sort from store
+  const sortedData = useMemo(() => {
+    if (!previewSortCol) return filteredData;
+    return [...filteredData].sort((a, b) => {
+      const aVal = a[previewSortCol];
+      const bVal = b[previewSortCol];
+      if (typeof aVal === 'number' && typeof bVal === 'number') {
+        return previewSortDir === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+      return previewSortDir === 'asc'
+        ? String(aVal ?? '').localeCompare(String(bVal ?? ''))
+        : String(bVal ?? '').localeCompare(String(aVal ?? ''));
+    });
+  }, [filteredData, previewSortCol, previewSortDir]);
+
+  const displayData = sortedData.slice(0, 50);
 
   const formatCellValue = (val: unknown): string => {
     if (val === null || val === undefined || val === '') return '';
@@ -45,6 +91,10 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
       setFilterRect(filterBtnRef.current.getBoundingClientRect());
     }
     setShowFilter(!showFilter);
+  };
+
+  const handleSortClick = (col: string) => {
+    setPreviewSort(col);
   };
 
   return (
@@ -71,11 +121,11 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
           </button>
           <button
             onClick={() => {
-              // Toggle sort direction
-              showToast('Click column headers in Data Grid to sort');
+              if (previewSortCol) { setPreviewSort(null); showToast('Sort cleared'); }
+              else showToast('Click a column header to sort');
             }}
-            className="p-1.5 text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)] rounded transition-colors"
-            title="Sort"
+            className={`p-1.5 rounded transition-colors ${previewSortCol ? 'text-[oklch(0.75_0.18_195)] bg-[oklch(0.75_0.18_195/0.1)]' : 'text-[oklch(0.55_0.01_250)] hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.18_0.03_250)]'}`}
+            title={previewSortCol ? `Sorted by ${previewSortCol} (${previewSortDir}) — click to clear` : 'Sort columns'}
           >
             <ArrowUpDown className="w-4 h-4" />
           </button>
@@ -95,6 +145,28 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
         onClose={() => { setShowFilter(false); setFilterRect(null); }}
         anchorRect={filterRect}
       />
+
+      {/* Active filter badges */}
+      {previewFilters.length > 0 && (
+        <div className="absolute top-12 left-4 right-4 z-20 flex items-center gap-1.5 flex-wrap">
+          {previewFilters.map((f, i) => (
+            <span
+              key={i}
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[oklch(0.75_0.18_195/0.1)] border border-[oklch(0.75_0.18_195/0.2)] text-[10px] text-[oklch(0.75_0.18_195)]"
+            >
+              <span className="font-medium">{f.col}</span>
+              <span className="text-[oklch(0.55_0.01_250)]">{f.op.replace(/_/g, ' ')}</span>
+              {f.val && <span>"{f.val}"</span>}
+              <button
+                onClick={() => useExcelCopilotStore.getState().removePreviewFilter(i)}
+                className="ml-0.5 text-[oklch(0.50_0.01_250)] hover:text-white"
+              >
+                <X className="w-2.5 h-2.5" />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
 
       {/* Upload or Grid */}
       {hasData ? (
@@ -125,8 +197,21 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
                   <tr className="bg-[oklch(0.14_0.02_250)] border-b border-[oklch(0.25_0.03_250/0.4)] text-[oklch(0.55_0.01_250)]">
                     <th className="py-2.5 px-3 font-semibold w-10 text-center border-r border-[oklch(0.25_0.03_250/0.3)]">#</th>
                     {headers.map((h) => (
-                      <th key={h} className="py-2.5 px-3 font-semibold border-r border-[oklch(0.25_0.03_250/0.3)] last:border-r-0 text-[oklch(0.70_0.02_250)]">
-                        {h}
+                      <th
+                        key={h}
+                        onClick={() => handleSortClick(h)}
+                        className="py-2.5 px-3 font-semibold border-r border-[oklch(0.25_0.03_250/0.3)] last:border-r-0 text-[oklch(0.70_0.02_250)] cursor-pointer hover:text-[oklch(0.75_0.18_195)] hover:bg-[oklch(0.75_0.18_195/0.05)] transition-colors select-none"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span className="truncate">{h}</span>
+                          {previewSortCol === h ? (
+                            previewSortDir === 'asc'
+                              ? <span className="text-[9px] text-[oklch(0.75_0.18_195)]">&#9650;</span>
+                              : <span className="text-[9px] text-[oklch(0.75_0.18_195)]">&#9660;</span>
+                          ) : (
+                            <span className="text-[9px] text-[oklch(0.35_0.01_250)]">&#8693;</span>
+                          )}
+                        </div>
                       </th>
                     ))}
                   </tr>
@@ -173,9 +258,17 @@ function DataPreviewPanel({ onFullscreen }: { onFullscreen: () => void }) {
                 </tbody>
               </table>
             </div>
-            {filteredData.length > 50 && (
+            {(sortedData.length > 50 || previewFilters.length > 0 || searchTerm) && (
               <p className="text-[10px] text-[oklch(0.45_0.01_250)] mt-2 text-center">
-                Showing 50 of {filteredData.length} rows
+                Showing {Math.min(50, sortedData.length)} of {sortedData.length}{sortedData.length !== data.length ? ` (filtered from ${data.length})` : ''} rows
+                {previewFilters.length > 0 && (
+                  <button
+                    onClick={() => { useExcelCopilotStore.getState().clearPreviewFilters(); showToast('Filters cleared'); }}
+                    className="ml-2 text-[oklch(0.65_0.22_25)] hover:underline"
+                  >
+                    Clear filters
+                  </button>
+                )}
               </p>
             )}
           </div>
@@ -468,7 +561,7 @@ function ExcelCopilotApp() {
 
 // --- Cleaning Hub Panel ---
 function CleaningHubPanel() {
-  const { processedData, cleanupHistory, addMessage, setChatOpen } = useExcelCopilotStore();
+  const { processedData, cleanupHistory, sendCopilotMessage, setChatOpen } = useExcelCopilotStore();
   const hasData = processedData !== null && processedData.length > 0;
 
   const cleaningActions = [
@@ -496,7 +589,7 @@ function CleaningHubPanel() {
               key={action.label}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => { addMessage('user', action.prompt); setChatOpen(true); }}
+              onClick={() => { sendCopilotMessage(action.prompt); setChatOpen(true); }}
               className="p-4 rounded-xl text-left transition-all group cursor-pointer bg-[oklch(0.10_0.015_250/0.6)] border border-[oklch(0.25_0.03_250/0.3)] hover:border-[oklch(0.75_0.18_195/0.3)]"
             >
               <div className="w-10 h-10 rounded-lg flex items-center justify-center mb-3" style={{ background: action.color.replace(')', ' / 0.12)') }}>

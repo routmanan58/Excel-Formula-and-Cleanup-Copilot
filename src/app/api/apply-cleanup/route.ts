@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
         affectedRows = result.length;
         break;
 
-      case 'remove_duplicates':
+      case 'remove_duplicates': {
         const seen = new Set<string>();
         result = data.filter((row) => {
           const key = JSON.stringify(row);
@@ -51,18 +51,19 @@ export async function POST(request: NextRequest) {
         });
         affectedRows = data.length - result.length;
         break;
+      }
 
       case 'remove_empty_rows':
-        result = data.filter((row) => {
-          return Object.values(row).some((v) => v !== null && v !== undefined && v !== '');
-        });
+        result = data.filter((row) =>
+          Object.values(row).some((v) => v !== null && v !== undefined && v !== '')
+        );
         affectedRows = data.length - result.length;
         break;
 
       case 'fill_empty_mean': {
         const col = options.column as string;
         const numValues = data.map((r) => Number(r[col])).filter((n) => !isNaN(n));
-        const mean = numValues.reduce((a, b) => a + b, 0) / numValues.length;
+        const mean = numValues.length > 0 ? numValues.reduce((a, b) => a + b, 0) / numValues.length : 0;
         result = data.map((row) => {
           if (row[col] === null || row[col] === undefined || row[col] === '') {
             affectedRows++;
@@ -119,13 +120,99 @@ export async function POST(request: NextRequest) {
         affectedRows = result.length;
         break;
 
+      case 'standardize_formats': {
+        result = data.map((row) => {
+          const newRow = { ...row };
+          for (const key of Object.keys(newRow)) {
+            const val = newRow[key];
+            if (typeof val === 'string') {
+              const currencyClean = val.replace(/[$€£¥,]/g, '').trim();
+              const asNum = Number(currencyClean);
+              if (currencyClean !== '' && !isNaN(asNum) && /[$€£¥,\d]/.test(val)) {
+                newRow[key] = asNum;
+                affectedRows++;
+              }
+              const pctMatch = val.match(/^([\d.]+)%$/);
+              if (pctMatch) {
+                newRow[key] = Number(pctMatch[1]) / 100;
+                affectedRows++;
+              }
+            }
+          }
+          return newRow;
+        });
+        break;
+      }
+
+      case 'normalize_text': {
+        result = data.map((row) => {
+          const newRow = { ...row };
+          let changed = false;
+          for (const key of Object.keys(newRow)) {
+            if (typeof newRow[key] === 'string') {
+              const original = newRow[key] as string;
+              const normalized = original.trim().replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+              if (normalized !== original) {
+                newRow[key] = normalized;
+                changed = true;
+              }
+            }
+          }
+          if (changed) affectedRows++;
+          return newRow;
+        });
+        break;
+      }
+
+      case 'fix_dates': {
+        result = data.map((row) => {
+          const newRow = { ...row };
+          for (const key of Object.keys(newRow)) {
+            const val = newRow[key];
+            if (typeof val === 'string') {
+              const trimmed = (val as string).trim();
+              const dmyMatch = trimmed.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})$/);
+              if (dmyMatch) {
+                const d = dmyMatch[1], m = dmyMatch[2], y = dmyMatch[3];
+                const fullY = y.length === 2 ? (parseInt(y) > 50 ? '19' + y : '20' + y) : y;
+                newRow[key] = fullY + '-' + m.padStart(2, '0') + '-' + d.padStart(2, '0');
+                affectedRows++;
+              }
+            }
+          }
+          return newRow;
+        });
+        break;
+      }
+
+      case 'detect_outliers': {
+        result = [...data];
+        const numericCols = Object.keys(data[0] || {}).filter(k => typeof data[0][k] === 'number');
+        for (const col of numericCols) {
+          const values = data.map(r => Number(r[col])).filter(n => !isNaN(n)).sort((a, b) => a - b);
+          if (values.length < 4) continue;
+          const q1 = values[Math.floor(values.length * 0.25)];
+          const q3 = values[Math.floor(values.length * 0.75)];
+          const iqr = q3 - q1;
+          const lower = q1 - 1.5 * iqr;
+          const upper = q3 + 1.5 * iqr;
+          result = result.map((row) => {
+            const v = Number(row[col]);
+            if (!isNaN(v) && (v < lower || v > upper)) {
+              affectedRows++;
+              return { ...row, [col]: '[OUTLIER: ' + v + ']' };
+            }
+            return row;
+          });
+        }
+        break;
+      }
+
       default:
-        return NextResponse.json({ error: `Unknown operation: ${operation}` }, { status: 400 });
+        return NextResponse.json({ error: 'Unknown operation: ' + operation }, { status: 400 });
     }
 
-    // Recompute headers from result
     const headers = result.length > 0 ? Object.keys(result[0]) : [];
-
     return NextResponse.json({ data: result, headers, affectedRows });
   } catch (error) {
     console.error('Cleanup error:', error);

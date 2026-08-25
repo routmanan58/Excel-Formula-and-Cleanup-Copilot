@@ -28,7 +28,7 @@ const QUICK_PROMPTS = [
 export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
   const {
     fileName, stats, processedData, cleanupHistory,
-    addMessage, setChatOpen, resetData,
+    sendCopilotMessage, setChatOpen, resetData,
   } = useExcelCopilotStore();
   const { toast, showToast } = useToast();
 
@@ -96,7 +96,7 @@ export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
   };
 
   const handleHistoryRefresh = (actionLabel: string) => {
-    addMessage('user', `Re-run: ${actionLabel}`);
+    sendCopilotMessage(`Re-run: ${actionLabel}`);
     setChatOpen(true);
     showToast(`Re-running: ${actionLabel}`);
   };
@@ -185,8 +185,7 @@ export function AppSidebar({ onOpenSettings }: { onOpenSettings: () => void }) {
                     <button
                       key={item.label}
                       onClick={() => {
-                        if (hasData) addMessage('user', item.prompt);
-                        else { addMessage('system', 'Upload a file first to use this prompt.'); }
+                        sendCopilotMessage(item.prompt);
                         setChatOpen(true);
                       }}
                       className="px-3 py-1.5 bg-[oklch(0.14_0.02_250)] rounded-full text-xs text-[oklch(0.70_0.02_250)] hover:bg-[oklch(0.18_0.03_250)] hover:border-[oklch(0.75_0.18_195/0.3)] transition-colors border border-[oklch(0.25_0.03_250/0.3)] flex items-center gap-1.5"

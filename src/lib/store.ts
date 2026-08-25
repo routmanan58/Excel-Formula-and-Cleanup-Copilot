@@ -67,6 +67,12 @@ export interface MemoryEntry {
   type: 'document' | 'context' | 'rule';
 }
 
+export interface PreviewFilter {
+  col: string;
+  op: string;
+  val: string;
+}
+
 interface ExcelCopilotState {
   // File state
   fileName: string | null;
@@ -95,6 +101,11 @@ interface ExcelCopilotState {
   formulaBarValue: string;
   selectedCellRef: string;
 
+  // Preview panel state
+  previewFilters: PreviewFilter[];
+  previewSortCol: string | null;
+  previewSortDir: 'asc' | 'desc';
+
   // AI Workspace state
   aiWorkspaceTab: 'planner' | 'agents' | 'memory' | 'logs';
   activePlan: AnalysisPlan | null;
@@ -119,6 +130,15 @@ interface ExcelCopilotState {
   setSelectedCells: (cells: string[]) => void;
   setProcessing: (processing: boolean) => void;
   resetData: () => void;
+
+  // Preview panel actions
+  addPreviewFilter: (filter: PreviewFilter) => void;
+  removePreviewFilter: (index: number) => void;
+  clearPreviewFilters: () => void;
+  setPreviewSort: (col: string | null, dir?: 'asc' | 'desc') => void;
+
+  // Send message helper (triggers API call)
+  sendCopilotMessage: (text: string) => Promise<void>;
 
   // AI Workspace actions
   setAIWorkspaceTab: (tab: 'planner' | 'agents' | 'memory' | 'logs') => void;
@@ -153,6 +173,11 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set, get) => ({
   isProcessing: false,
   formulaBarValue: '',
   selectedCellRef: 'A1',
+
+  // Preview panel state
+  previewFilters: [],
+  previewSortCol: null,
+  previewSortDir: 'asc' as const,
 
   // AI Workspace defaults
   aiWorkspaceTab: 'planner',
@@ -198,6 +223,70 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set, get) => ({
   setActiveTab: (tab) => set({ activeTab: tab }),
   setSelectedCells: (cells) => set({ selectedCells: cells }),
   setProcessing: (processing) => set({ isProcessing: processing }),
+
+  // Preview panel actions
+  addPreviewFilter: (filter) =>
+    set((state) => ({ previewFilters: [...state.previewFilters, filter] })),
+  removePreviewFilter: (index) =>
+    set((state) => ({ previewFilters: state.previewFilters.filter((_, i) => i !== index) })),
+  clearPreviewFilters: () => set({ previewFilters: [] }),
+  setPreviewSort: (col, dir) =>
+    set((state) => ({
+      previewSortCol: col,
+      previewSortDir: dir || (state.previewSortCol === col && state.previewSortDir === 'asc' ? 'desc' : 'asc'),
+    })),
+
+  // Send message + trigger API
+  sendCopilotMessage: async (text) => {
+    const { addMessage: addMsg, setTyping, stats, headers, addChainLog, processedData, setProcessedData, addCleanupAction } = get();
+    if (!text.trim()) return;
+    addMsg('user', text);
+    setTyping(true);
+    addChainLog('Intent Parsing', `> Parsed: "${text.trim().slice(0, 60)}${text.length > 60 ? '...' : ''}"`);
+    try {
+      const res = await fetch('/api/copilot-chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: text, stats, headers }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data.error) {
+        addMsg('system', `Error: ${data.error}`);
+        addChainLog('Error', `> ${data.error}`, 'error');
+      } else {
+        addMsg('assistant', data.response);
+        addChainLog('Response Generated', `> Delivered ${data.response.length} characters`, 'success');
+        if (data.operation && processedData) {
+          try {
+            const cleanupRes = await fetch('/api/apply-cleanup', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ data: processedData, operation: data.operation, options: data.options || {} }),
+            });
+            if (cleanupRes.ok) {
+              const result = await cleanupRes.json();
+              setProcessedData(result.data);
+              addCleanupAction({
+                type: data.operation,
+                label: data.operationLabel || data.operation,
+                description: `Applied ${data.operation} to dataset`,
+                affectedRows: result.affectedRows,
+              });
+              addMsg('system', `**Applied:** ${data.operationLabel || data.operation} — ${result.affectedRows} rows affected.`);
+            }
+          } catch { /* silent */ }
+        }
+      }
+    } catch (err) {
+      const errorMsg = 'Failed to get a response. Please check your connection and try again.';
+      addMsg('system', errorMsg);
+      addChainLog('Network Error', `> ${errorMsg}`, 'error');
+    } finally {
+      setTyping(false);
+    }
+  },
+
   resetData: () =>
     set({
       fileName: null,
@@ -217,6 +306,9 @@ export const useExcelCopilotStore = create<ExcelCopilotState>((set, get) => ({
       planHistory: [],
       chainLogs: [],
       memoryEntries: [],
+      previewFilters: [],
+      previewSortCol: null,
+      previewSortDir: 'asc',
     }),
 
   // AI Workspace actions

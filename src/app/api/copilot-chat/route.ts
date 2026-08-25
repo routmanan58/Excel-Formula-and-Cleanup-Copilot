@@ -17,6 +17,13 @@ type StatsInfo = {
   columns: ColumnInfo[];
 };
 
+interface CopilotResult {
+  response: string;
+  operation?: string;
+  operationLabel?: string;
+  options?: Record<string, unknown>;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { message, stats, headers } = (await request.json()) as {
@@ -29,8 +36,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ response: 'Please type a question or instruction for me to help with.' });
     }
 
-    const response = generateCopilotResponse(message.trim(), stats || null, headers || []);
-    return NextResponse.json({ response });
+    const result = generateCopilotResponse(message.trim(), stats || null, headers || []);
+    return NextResponse.json(result);
   } catch (error) {
     console.error('Copilot error:', error);
     return NextResponse.json(
@@ -40,15 +47,15 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function generateCopilotResponse(message: string, stats: StatsInfo | null, headers: string[]): string {
+function generateCopilotResponse(message: string, stats: StatsInfo | null, headers: string[]): CopilotResult {
   const lowerMsg = message.toLowerCase();
 
   // Greetings - always handle first
   if (/^\s*(hello|hi|hey|howdy|greetings|good\s*(morning|afternoon|evening)|yo|sup|hola)\b/i.test(lowerMsg)) {
     if (!stats) {
-      return getWelcomeResponse();
+      return { response: getWelcomeResponse() };
     }
-    return `Hello! I can see you have **${stats.totalRows} rows** and **${stats.totalCols} columns** loaded. Here's what I can do for you right now:
+    return { response: `Hello! I can see you have **${stats.totalRows} rows** and **${stats.totalCols} columns** loaded. Here's what I can do for you right now:
 
 - **"Summarize my data"** — Full dataset overview with quality metrics
 - **"Generate a VLOOKUP"** — Custom formulas using your columns
@@ -56,86 +63,99 @@ function generateCopilotResponse(message: string, stats: StatsInfo | null, heade
 - **"Find duplicates"** — Analyze and remove duplicate rows
 - **"Detect anomalies"** — Find outliers and data quality issues
 
-Your columns: **${headers.slice(0, 6).join(', ')}**${headers.length > 6 ? '...' : ''}`;
+Your columns: **${headers.slice(0, 6).join(', ')}**${headers.length > 6 ? '...' : ''}` };
   }
 
   // Help / what can you do
   if (lowerMsg.includes('help') || lowerMsg.includes('what can you do') || lowerMsg.includes('features') || lowerMsg.includes('capability') || lowerMsg.includes('how to use') || lowerMsg.includes('guide') || lowerMsg.includes('tutorial') || lowerMsg.includes('getting started')) {
-    return getHelpResponse(stats, headers);
+    return { response: getHelpResponse(stats, headers) };
   }
 
   // If no data loaded, provide rich educational responses
   if (!stats) {
-    return getNoDataResponse(lowerMsg);
+    return { response: getNoDataResponse(lowerMsg) };
   }
 
   // COPILOT function syntax
   if (lowerMsg.includes('copilot(') || lowerMsg.includes('copilot function') || lowerMsg.includes('=copilot')) {
-    return getCOPILOTResponse(stats, headers);
+    return { response: getCOPILOTResponse(stats, headers) };
   }
 
   // Formula generation
   if (lowerMsg.includes('formula') || lowerMsg.includes('lookup') || lowerMsg.includes('vlookup') || lowerMsg.includes('xlookup') || lowerMsg.includes('index') || lowerMsg.includes('match') || lowerMsg.includes('if(') || lowerMsg.includes('sumif') || lowerMsg.includes('countif') || lowerMsg.includes('averageif') || lowerMsg.includes('concat') || lowerMsg.includes('textjoin') || lowerMsg.includes('left(') || lowerMsg.includes('right(') || lowerMsg.includes('mid(') || lowerMsg.includes('len(') || lowerMsg.includes('trim(') || lowerMsg.includes('substitute')) {
-    return getFormulaResponse(lowerMsg, stats, headers);
+    return { response: getFormulaResponse(lowerMsg, stats, headers) };
   }
 
   // Data cleanup
   if (lowerMsg.includes('clean') || lowerMsg.includes('trim') || lowerMsg.includes('whitespace') || lowerMsg.includes('remove blank') || lowerMsg.includes('remove empty') || lowerMsg.includes('standardize') || lowerMsg.includes('format') || lowerMsg.includes('fix')) {
-    return getCleanupResponse(lowerMsg, stats, headers);
+    // Auto-apply trim for specific requests
+    if (lowerMsg.includes('trim') && lowerMsg.includes('whitespace') && stats) {
+      const response = getCleanupResponse(lowerMsg, stats, headers);
+      return { response, operation: 'trim_whitespace', operationLabel: 'Trim Whitespace' };
+    }
+    if (lowerMsg.includes('remove empty') && stats) {
+      const response = getCleanupResponse(lowerMsg, stats, headers);
+      return { response, operation: 'remove_empty_rows', operationLabel: 'Remove Empty Rows' };
+    }
+    return { response: getCleanupResponse(lowerMsg, stats, headers) };
   }
 
   // Duplicate handling
   if (lowerMsg.includes('duplicate') || lowerMsg.includes('dedup') || lowerMsg.includes('unique')) {
-    return getDuplicateResponse(stats, headers);
+    if (stats && stats.duplicateRows > 0 && (lowerMsg.includes('remove') || lowerMsg.includes('dedup') || lowerMsg.includes('find and remove'))) {
+      const response = getDuplicateResponse(stats, headers);
+      return { response, operation: 'remove_duplicates', operationLabel: 'Remove Duplicates' };
+    }
+    return { response: getDuplicateResponse(stats, headers) };
   }
 
   // Anomaly / outlier detection
   if (lowerMsg.includes('anomal') || lowerMsg.includes('outlier') || lowerMsg.includes('error') || lowerMsg.includes('invalid') || lowerMsg.includes('suspect') || lowerMsg.includes('quality')) {
-    return getAnomalyResponse(stats, headers);
+    return { response: getAnomalyResponse(stats, headers) };
   }
 
   // Date handling
   if (lowerMsg.includes('date') || lowerMsg.includes('time') || lowerMsg.includes('timestamp')) {
-    return getDateResponse(lowerMsg, stats, headers);
+    return { response: getDateResponse(lowerMsg, stats, headers) };
   }
 
   // Summary / overview
   if (lowerMsg.includes('summar') || lowerMsg.includes('overview') || lowerMsg.includes('describe') || lowerMsg.includes('what') || lowerMsg.includes('tell me about') || lowerMsg.includes('analyze') || lowerMsg.includes('inspect')) {
-    return getSummaryResponse(stats, headers);
+    return { response: getSummaryResponse(stats, headers) };
   }
 
   // Text manipulation
   if (lowerMsg.includes('text') || lowerMsg.includes('split') || lowerMsg.includes('extract') || lowerMsg.includes('concat') || lowerMsg.includes('upper') || lowerMsg.includes('lower') || lowerMsg.includes('proper') || lowerMsg.includes('capitalize') || lowerMsg.includes('separate') || lowerMsg.includes('combine') || lowerMsg.includes('merge')) {
-    return getTextResponse(lowerMsg, stats, headers);
+    return { response: getTextResponse(lowerMsg, stats, headers) };
   }
 
   // Pivot table
   if (lowerMsg.includes('pivot') || lowerMsg.includes('cross tab') || lowerMsg.includes('crosstab')) {
-    return getPivotResponse(stats, headers);
+    return { response: getPivotResponse(stats, headers) };
   }
 
   // Chart / visualization
   if (lowerMsg.includes('chart') || lowerMsg.includes('graph') || lowerMsg.includes('visual') || lowerMsg.includes('plot') || lowerMsg.includes('dashboard')) {
-    return getChartResponse(stats, headers);
+    return { response: getChartResponse(stats, headers) };
   }
 
   // Specific column queries
   if (lowerMsg.includes('column') || lowerMsg.includes('row') || lowerMsg.includes('field')) {
-    return getColumnResponse(lowerMsg, stats, headers);
+    return { response: getColumnResponse(lowerMsg, stats, headers) };
   }
 
   // Scenario / what-if
   if (lowerMsg.includes('scenario') || lowerMsg.includes('what if') || lowerMsg.includes('forecast') || lowerMsg.includes('predict') || lowerMsg.includes('projection') || lowerMsg.includes('trend')) {
-    return getScenarioResponse(stats, headers);
+    return { response: getScenarioResponse(stats, headers) };
   }
 
   // Compare
   if (lowerMsg.includes('compare') || lowerMsg.includes('difference') || lowerMsg.includes('vs') || lowerMsg.includes('versus') || lowerMsg.includes('between')) {
-    return getCompareResponse(stats, headers);
+    return { response: getCompareResponse(stats, headers) };
   }
 
   // Default contextual response
-  return getDefaultResponse(stats, headers);
+  return { response: getDefaultResponse(stats, headers) };
 }
 
 function getWelcomeResponse(): string {

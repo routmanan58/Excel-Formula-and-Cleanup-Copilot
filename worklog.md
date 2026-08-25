@@ -16,3 +16,43 @@ Stage Summary:
 - 3 new files modified: Modals.tsx (new), AppSidebar.tsx, ChatPanel.tsx, page.tsx
 - Zero new dependencies added
 - Clean TypeScript compilation
+---
+Task ID: 1
+Agent: main
+Task: Wire ALL buttons and options in the interface to actual functional logic
+
+Work Log:
+- Read all component files (page.tsx, ChatPanel.tsx, AppSidebar.tsx, Modals.tsx, DataGrid.tsx, FormulaBar.tsx, store.ts, API routes)
+- Cataloged every button, link, and interactive element
+- Added `PreviewFilter` interface, `previewFilters`, `previewSortCol`, `previewSortDir` state to Zustand store
+- Added `addPreviewFilter`, `removePreviewFilter`, `clearPreviewFilters`, `setPreviewSort` actions to store
+- Added `sendCopilotMessage` helper to store that triggers the copilot-chat API + auto-applies cleanup operations
+- Fixed FilterPopover to use store-based filters (was local state before - filters were tracked but never applied)
+- Added active filter badges to DataPreviewPanel with individual remove buttons
+- Added column header sorting to DataPreviewPanel (click headers to sort asc/desc, sort button toggles)
+- Fixed Sort button in DataPreviewPanel toolbar (was just a toast, now toggles/clears sort)
+- Rewired Sidebar quick prompts to use `sendCopilotMessage` (was only `addMessage` - no API call)
+- Rewired Sidebar formula history re-run to use `sendCopilotMessage`
+- Rewired PromptsPanel all prompt buttons to use `sendCopilotMessage`
+- Rewired InsightsPanel column clicks and quick analysis buttons to use `sendCopilotMessage`
+- Rewired CleaningHubPanel action cards to use `sendCopilotMessage`
+- Updated copilot-chat API to return `CopilotResult` (with optional `operation`, `operationLabel`, `options`) instead of plain string
+- Added auto-apply logic: trim_whitespace and remove_empty_rows auto-apply when data is loaded
+- Added auto-apply for remove_duplicates when duplicates exist and user requests removal
+- Added 4 new cleanup operations to apply-cleanup API: standardize_formats, normalize_text, fix_dates, detect_outliers
+- Fixed FilesPanel in Modals.tsx (already had upload working correctly)
+- Verified all file upload flows (CompactUploadZone, ChatPanel plus button, Sidebar, FilesPanel) work correctly
+- Verified export flows (Sidebar export button, DataGrid XLSX/CSV buttons, Settings modal export) work correctly
+- Verified all modals (Settings, Help) open/close correctly
+- Verified DataGrid sort, search, pagination, header row picker, export, reset all work
+- Verified FormulaBar COPILOT() and regular formula handling
+- Final build passes successfully
+
+Stage Summary:
+- All buttons and interactive elements are now fully functional
+- Filter system actually filters data (was broken before)
+- Column sorting works in DataPreviewPanel
+- All sidebar/prompts/insights/cleaning-hub buttons trigger real API calls
+- Auto-apply cleanup operations work for specific requests
+- 4 new cleanup operations added (standardize formats, normalize text, fix dates, detect outliers)
+- Build passes cleanly
