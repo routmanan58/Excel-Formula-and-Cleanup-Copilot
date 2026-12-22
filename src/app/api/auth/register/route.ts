@@ -50,6 +50,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Password does not meet security requirements', details: pwValidation.errors }, { status: 400 });
     }
 
+    // Registration is disabled in production until a private email delivery provider is configured.
+    // Never return verification codes to the browser in a production response.
+    if (IS_PRODUCTION) {
+      return NextResponse.json({ error: 'Registration is temporarily unavailable. Please try again later.' }, { status: 503 });
+    }
+
     // Check if email already exists (generic message to prevent user enumeration)
     const existingUser = await db.user.findUnique({ where: { email: sanitizedEmail } });
     if (existingUser) {
@@ -78,13 +84,12 @@ export async function POST(request: NextRequest) {
     // Create a new CSRF token for the session
     const newCsrfToken = await createCSRFToken(user.id);
 
-    // In production, send OTP via email. For this demo, return it in response.
+    // Demo-only: expose the OTP outside production. Production registration fails closed above.
     const response = NextResponse.json({
       success: true,
       message: 'Account created successfully. Please verify your email with the OTP sent to your inbox.',
       userId: user.id,
       email: user.email,
-      // In production, remove otp from response — send via email instead
       otp,
     });
 
