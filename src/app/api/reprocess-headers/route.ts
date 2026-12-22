@@ -1,28 +1,48 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 
+const MAX_BODY_BYTES = 6 * 1024 * 1024;
+const MAX_FILE_BYTES = 4 * 1024 * 1024;
+const MAX_ROWS = 50_000;
+const MAX_COLUMNS = 200;
+const MAX_CELLS = 1_000_000;
+
 export async function POST(request: NextRequest) {
   try {
-    const { fileBuffer, headerRowIndex } = (await request.json()) as {
-      fileBuffer: number[];
-      headerRowIndex: number;
+    const body = await request.text();
+    if (Buffer.byteLength(body, 'utf8') > MAX_BODY_BYTES) {
+      return NextResponse.json({ error: 'Request exceeds the 6 MB limit.' }, { status: 413 });
+    }
+    const { fileBuffer, headerRowIndex } = JSON.parse(body) as {
+      fileBuffer?: number[];
+      headerRowIndex?: number;
     };
 
-    if (!fileBuffer || headerRowIndex === undefined) {
+    if (!Array.isArray(fileBuffer) || !Number.isInteger(headerRowIndex) || headerRowIndex! < 0) {
       return NextResponse.json({ error: 'Missing parameters' }, { status: 400 });
     }
 
+    if (fileBuffer.length === 0 || fileBuffer.length > MAX_FILE_BYTES || fileBuffer.some((byte) => !Number.isInteger(byte) || byte < 0 || byte > 255)) {
+      return NextResponse.json({ error: 'Invalid file buffer or file exceeds the 4 MB limit.' }, { status: 400 });
+    }
     const buffer = Buffer.from(fileBuffer);
     const workbook = XLSX.read(buffer, { type: 'buffer' });
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
-
-    const rawArray: unknown[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
-    if (rawArray.length === 0 || headerRowIndex >= rawArray.length) {
-      return NextResponse.json({ error: 'Invalid header row index.' }, { status: 400 });
+    if (!worksheet) {
+      return NextResponse.json({ error: 'The workbook does not contain a readable worksheet.' }, { status: 400 });
     }
 
-    const headerRow = rawArray[headerRowIndex] as (string | number)[];
+    const rawArray: unknown[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
+    if (rawArray.length === 0 || headerRowIndex! >= rawArray.length) {
+      return NextResponse.json({ error: 'Invalid header row index.' }, { status: 400 });
+    }
+    const columnCount = rawArray.reduce((max, row) => Math.max(max, row.length), 0);
+    if (rawArray.length > MAX_ROWS || columnCount > MAX_COLUMNS || rawArray.length * columnCount > MAX_CELLS) {
+      return NextResponse.json({ error: 'Spreadsheet exceeds the supported row, column, or cell limit.' }, { status: 413 });
+    }
+
+    const headerRow = rawArray[headerRowIndex!] as (string | number)[];
     const headers = headerRow.map((h, i) => {
       const val = String(h).trim();
       return val && val !== 'undefined' && val !== 'null' && val !== '' 
@@ -30,7 +50,7 @@ export async function POST(request: NextRequest) {
         : `Column_${i + 1}`;
     });
 
-    const dataRows = rawArray.slice(headerRowIndex + 1);
+    const dataRows = rawArray.slice(headerRowIndex! + 1);
     const jsonData: Record<string, unknown>[] = [];
 
     for (const row of dataRows) {
