@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as XLSX from 'xlsx';
 
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+const MAX_ROWS = 50_000;
+const MAX_COLUMNS = 200;
+const MAX_CELLS = 1_000_000;
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -8,6 +13,10 @@ export async function POST(request: NextRequest) {
 
     if (!file) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+    }
+
+    if (file.size === 0 || file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json({ error: 'File must be non-empty and no larger than 4 MB.' }, { status: 413 });
     }
 
     const ext = file.name.split('.').pop()?.toLowerCase();
@@ -23,11 +32,18 @@ export async function POST(request: NextRequest) {
     const workbook = XLSX.read(buffer, { type: 'buffer' });
     const sheetName = workbook.SheetNames[0];
     const worksheet = workbook.Sheets[sheetName];
+    if (!worksheet) {
+      return NextResponse.json({ error: 'The workbook does not contain a readable worksheet.' }, { status: 400 });
+    }
 
     // Get raw 2D array to detect header rows
     const rawArray: unknown[][] = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: '' });
     if (rawArray.length === 0) {
       return NextResponse.json({ error: 'The spreadsheet appears to be empty.' }, { status: 400 });
+    }
+    const columnCount = rawArray.reduce((max, row) => Math.max(max, row.length), 0);
+    if (rawArray.length > MAX_ROWS || columnCount > MAX_COLUMNS || rawArray.length * columnCount > MAX_CELLS) {
+      return NextResponse.json({ error: 'Spreadsheet exceeds the supported limit of 50,000 rows, 200 columns, and 1,000,000 cells.' }, { status: 413 });
     }
 
     // Smart header detection: find the best header row
